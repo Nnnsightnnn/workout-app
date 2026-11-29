@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.27",
+    "date": "2026-11-29",
+    "title": "Setup you can read",
+    "items": [
+      "The first-time setup questions are now printed in the notebook's ink. Their headings used to be near-white on the cream page, and the equipment you had selected was the one set of buttons you couldn't read.",
+      "When setup is done, the app opens on your first set. A 16-step tour no longer starts by itself over the workout."
+    ]
+  },
+  {
     "version": "0.26",
     "date": "2026-11-28",
     "title": "After you finish, the next day",
