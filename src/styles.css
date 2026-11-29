@@ -9532,6 +9532,64 @@ body[data-skin="paper"] .onboarding-overlay [class*="card"] {
   color: var(--paper-ink);
   font-family: var(--paper-hand);
 }
+/* Onboarding and the tour were drawn for the old dark theme: their text
+   reads --text (#eef1f7) and their cards --bg-card (navy). On cream paper
+   that left every heading near-white on cream, and a selected chip's
+   faint orange wash showed its white label on cream, so the selected
+   equipment was the one set a newcomer couldn't read. Point the old
+   tokens at paper ink inside both overlays so every line reads, in
+   cream and in dark paper alike. */
+body[data-skin="paper"] .onboarding-overlay,
+body[data-skin="paper"] .tutorial-overlay {
+  --text: var(--paper-ink);
+  --text-dim: var(--paper-ink-soft);
+  --text-faint: var(--paper-ink-soft);
+  --text-mist: var(--paper-ink-soft);
+  --accent: var(--paper-red);
+  --bg-card: transparent;
+  --bg-card-2: transparent;
+  --border: var(--paper-ink-faint);
+  --border-visible: var(--paper-ink-mist);
+  --pillow: none;
+  --pillow-sm: none;
+  --pillow-pressed: none;
+  --pillow-accent: none;
+  --pillow-accent-sm: none;
+  --pillow-primary: none;
+  --pillow-primary-pressed: none;
+}
+body[data-skin="paper"] .onboarding-overlay .ob-option,
+body[data-skin="paper"] .onboarding-overlay .ob-eq-chip,
+body[data-skin="paper"] .onboarding-overlay .ob-reasons li,
+body[data-skin="paper"] .onboarding-overlay .name-input,
+body[data-skin="paper"] .onboarding-overlay .ob-option::before {
+  border-radius: 0;
+}
+/* Selected reads as a highlighter wash with a firm ink edge, the paper
+   skin's own active state, so on and off are told apart at a glance. */
+body[data-skin="paper"] .onboarding-overlay .ob-option.selected,
+body[data-skin="paper"] .onboarding-overlay .ob-eq-chip.selected {
+  background: var(--paper-marker-soft);
+  border-color: var(--paper-ink);
+  border-width: 2px;
+  --text-dim: var(--paper-ink);
+}
+body[data-skin="paper"] .onboarding-overlay .ob-option.selected::after { display: none; }
+body[data-skin="paper"] .onboarding-overlay .ob-program-name { text-shadow: none; }
+/* Back and Skip are real choices on every step; full ink, not a fade. */
+body[data-skin="paper"] .onboarding-overlay .ob-back-btn,
+body[data-skin="paper"] .onboarding-overlay .ob-skip-btn { opacity: 1; }
+/* Continue is the one next step on each screen: the red stamp used for
+   every primary action on paper, with one arrow instead of two. */
+body[data-skin="paper"] .onboarding-overlay .ob-continue-btn {
+  background: var(--paper-red);
+  border-color: var(--paper-red);
+  border-radius: 0;
+  color: var(--paper-bg);
+  box-shadow: 2px 3px 0 rgba(40, 30, 15, 0.18);
+}
+body[data-skin="paper"] .onboarding-overlay .ob-continue-btn::before,
+body[data-skin="paper"] .onboarding-overlay .ob-continue-btn::after { display: none; }
 
 /* Tutorial overlay bubble                                           */
 body[data-skin="paper"] .tutorial-bubble {

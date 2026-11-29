@@ -2626,6 +2626,19 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     eq(ap.templateId, tpl, "active program templateId matches recommendation");
   });
 
+  // ---- 24b. Finishing onboarding lands on the first set, not a tour ----
+  // The handoff used to start the 16-step tour 600ms after "Let's Go", over
+  // the newcomer's first workout (director F7a; Kenny's onboarding memo B).
+  t("E2E onboarding: Let's Go lands on the workout with no tour open", () => {
+    resetForOnboarding();
+    runOnboarding({}, { name: "No Tour" });
+    const overlay = w.document.getElementById("tutorialOverlay");
+    assert(!overlay.classList.contains("active"), "tour did not start itself after onboarding");
+    eq(overlay.getAttribute("aria-hidden"), "true", "tour still hidden from assistive tech");
+    assert(!w.document.getElementById("onboardingOverlay").classList.contains("active"), "onboarding closed");
+    assert(w.getDraft(), "first workout is open and ready to log");
+  });
+
   // ---- 25. Conditional rendering: rpeCalibration only when smartSuggestions=yes
   t("conditional: rpeCalibration step hidden when smartSuggestions=no", () => {
     resetForOnboarding();

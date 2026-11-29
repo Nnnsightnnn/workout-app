@@ -771,9 +771,9 @@ function _renderObHandoff(onb) {
     closeSheet();
     renderUserChip();
     startFirstWorkout();
-    setTimeout(() => {
-      if (typeof startTutorial === "function") startTutorial();
-    }, 600);
+    // No tour here. After the questions a newcomer should land on their
+    // first set, not on a 16-step overlay that starts itself (Kenny,
+    // 2026-11-12, onboarding memo B).
   };
 
   nameInput.addEventListener("keydown", e => { if (e.key === "Enter") doStart(); });
