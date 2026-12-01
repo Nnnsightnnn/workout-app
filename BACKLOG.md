@@ -53,9 +53,9 @@ The v21 migration replaced the single-active-slot per-user with `u.programs[]` +
 
 - **The time budget's cuts can be steep for compound lifts in later blocks.** For Upper B, a 30-minute target cuts Chin-Up rest from 150s to 45s, because any exercise outside the first working block counts as an accessory (tier 1, `generateAdjustmentCandidates` in `23a-time-budget.js`). The cut is listed on the card before Start, so it is visible and one tap undoes it, but the rule may want a floor for compounds. Not changed.
 
-## Noticed 11/21 — open
+## Noticed 11/21 and 12/01 — open
 
-- **With the session clock running, the stats box draws over the bottom bar.** `renderStatsBar()` (`10-render-workout.js`) is `position: sticky; bottom: 68px` with a transparent paper background, so whenever `state.workoutStartedAt` is set (Auto timer on in Settings, or a newcomer's first workout through `startWorkout()`) its VOL / SETS / PRS / ELAPSED labels sit on top of the bar's Rest, Weight and Log set. Seen 11/21 in WebKit at 390x844, cream and dark (`director/walks/2026-11-21/f36-pace-trim/before-04-after-trim-*.png`). Same fault as the director map's F9 note for newcomers.
+- **The stats box's VOL counts only numbers the lifter typed.** `calcLiveStats` (`08-input-draft.js`) reads each done set's `w` and `r` inputs, but Log set stores only the set's status, so a set logged at its prefilled weight and reps adds 0: walked 12/01, "VOL 0" after two sets of Back Squat at 135 x 6. Since 12/01 the box sits at the end of the workout, not over the bar, so it is seen less, but the number is still wrong where it shows.
 
 ## Noticed 11/24 — open
 
@@ -64,6 +64,7 @@ The v21 migration replaced the single-active-slot per-user with `u.programs[]` +
 
 ## Closed
 
+- ~~**With the session clock running, the stats box drew over the bottom bar.**~~ Fixed 2026-12-01 (Director F57). The VOL / SETS / PRS / ELAPSED box was `position: sticky; bottom: 68px`, sized for the old 68px nav; the paper action bar is about 160px tall, so whenever `state.workoutStartedAt` was set (Auto timer on, or a newcomer's first workout) the box printed across the bar's Rest, Weight, Swap and Log set on every set. In paper it is now static and sits in the page at the end of the workout, below the bar. Guarded by a WebKit real-tap test in `e2e/personas.spec.js` (list view after Start and three logs, then the focus view), which fails on the old build.
 - ~~**First-time setup was unreadable on paper, then a tour started itself over the first workout.**~~ Fixed 2026-11-29 (Director F7a). Onboarding and the tour read the old dark theme's `--text` (#eef1f7) and `--bg-card` on the paper skin's cream, so every heading measured about 1.04:1 and a selected chip's white label sat on a faint orange wash. Inside both overlays the paper skin now points those tokens at paper ink (`styles.css`, after the onboarding overlay rule); selected options and chips use the highlighter wash with an ink edge; Continue is the red stamp. "Let's Go" no longer calls `startTutorial()`. The tour itself still describes the pre-paper screens and has no way in from the paper menu (the header ? is hidden in paper); left for Kenny. Guarded by a jsdom test in `test-v3.js` and a WebKit contrast and real-tap test in `e2e/personas.spec.js`, both failing on the old build.
 - ~~**On a phone, tapping a set's weight, reps or RPE does nothing.**~~ Fixed 2026-11-26 (Director F46): `paperWireNumberTap` (`24-paper-render.js`) cancels the follow-up click on a touch, and a touch that moved opens nothing; used by workout rows and the past-session editor. Picking a pill closes the editor and redraws, so the bar names the new number. The paper skin's `[class*="inline-edit"]` rule had also painted the backdrop opaque (the workout vanished behind the editor) and boxed every part; only the popover is framed now.
 

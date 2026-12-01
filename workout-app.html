@@ -9008,7 +9008,13 @@ body[data-skin="paper"] .paper-program-chip .paper-chip-arrow {
 /* ============================================================ */
 
 /* EFFORT progress card (renderStatsBar)                            */
+/* Static, not sticky: the base rule pins it at bottom: 68px, sized  */
+/* for the old 68px nav. Paper's action bar is ~160px tall, so the   */
+/* transparent box printed over Rest, Weight, Swap and Log set on    */
+/* every set while the session clock ran (F57). In the page flow it  */
+/* sits at the end of the workout, below the bar.                    */
 body[data-skin="paper"] .stats-bar {
+  position: static;
   background: transparent;
   border: 1.4px solid var(--paper-ink-faint);
   border-radius: 0;
@@ -11897,6 +11903,14 @@ body[data-skin="paper"] .sheet .paper-menu-sheet button.paper-menu-item:active {
 // === Inlined from src/changelog.json ===
 const CHANGELOG = [
   {
+    "version": "0.28",
+    "date": "2026-12-01",
+    "title": "A clear bar while the clock runs",
+    "items": [
+      "With the workout clock on, the volume, sets, PRs and elapsed-time box used to print on top of the bottom bar, across Rest, the weight and Log set. It now sits at the end of the workout, below the bar, so the bar reads cleanly on every set."
+    ]
+  },
+  {
     "version": "0.27",
     "date": "2026-11-29",
     "title": "Setup you can read",
@@ -14750,7 +14764,7 @@ function switchUser(id) {
 // VERSION
 // ============================================================
 const APP_VERSION = 23;
-const APP_BUILD = "39e9e90d";
+const APP_BUILD = "cc705d33";
 const APP_DISPLAY_VERSION = "0." + APP_VERSION;
 
 

@@ -716,6 +716,54 @@ test.describe("personas", () => {
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
+  // Regression (2026-12-01): with the session clock running (Auto timer on,
+  // or a newcomer's first workout), the VOL / SETS / PRS / ELAPSED box was
+  // sticky at bottom: 68px, sized for the old 68px nav, and printed across
+  // the paper bar's Rest, Weight, Swap and Log set on every set ("SETS 7"
+  // read as "- 7 lb" beside the stepper). Real taps through Start, three
+  // logs and into the focus view: nothing may sit on the bar's controls,
+  // and the box must still be in the page, below the bar.
+  test("session clock on: the stats box never draws over the bottom bar", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = await P.instrument(page);
+    await P.seedUser(page, { name: "Clock", templateId: "upperlower4" });
+    await P.ensureTrainingToday(page);
+    await page.evaluate(() => { const s = loadStore(); s.autoTimer = true; saveStore(s); state.autoTimer = true; });
+    await P.startToday(page);
+    await expect(page.locator(".stats-bar"), "the clock is running, so the stats box is drawn").toHaveCount(1);
+    const coverage = () => page.evaluate(() => {
+      const bar = document.querySelector(".paper-action-bar");
+      const stats = document.querySelector(".stats-bar");
+      const b = bar.getBoundingClientRect(), s = stats.getBoundingClientRect();
+      const covered = [".paper-action-edit-label", ".paper-action-rest", ".paper-action-weight", ".paper-action-swap", ".paper-action-log"]
+        .map(sel => bar.querySelector(sel)).filter(el => el && el.getBoundingClientRect().height > 0)
+        .filter(el => { const r = el.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !(h && (h === el || el.contains(h))); })
+        .map(el => el.className);
+      return { covered, overlap: Math.max(0, Math.min(s.bottom, b.bottom) - Math.max(s.top, b.top)), statsBelowBar: s.top >= b.bottom - 1 || stats.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_PRECEDING };
+    });
+    const check = async where => {
+      const c = await coverage();
+      expect(c.covered, `bar controls covered ${where}`).toEqual([]);
+      expect(c.overlap, `stats box over the bar ${where}`).toBe(0);
+      expect(c.statsBelowBar, `stats box follows the bar in the page ${where}`).toBeTruthy();
+    };
+    await check("after Start");
+    const stamp = page.locator(".paper-action-bar .paper-action-log");
+    const doneCount = () => page.evaluate(() => Object.values(getDraft().inputs).filter(v => v === "done").length);
+    for (let i = 1; i <= 3; i++) {
+      const n = await doneCount();
+      await stamp.tap({ timeout: 15000 });
+      await page.waitForFunction(want => Object.values(getDraft().inputs).filter(v => v === "done").length === want, n + 1);
+      await page.waitForTimeout(400);
+      await check(`after log ${i}`);
+    }
+    await page.locator(".paper-superset-cue").first().tap({ timeout: 15000 });
+    await expect(page.locator(".paper-focus-view .paper-action-bar"), "the focus view is up").toBeVisible();
+    await page.waitForTimeout(400);
+    await check("in the focus view");
+    expect(errors, "page errors / console.error").toEqual([]);
+  });
+
   // Regression (2026-11-15): the rest countdown lived only in a header pill
   // the paper skin hides, so the bar's rest cell sat still through every
   // rest, and the 0s warm-up's pending hide cancelled the first working
