@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.28",
+    "date": "2026-12-01",
+    "title": "A clear bar while the clock runs",
+    "items": [
+      "With the workout clock on, the volume, sets, PRs and elapsed-time box used to print on top of the bottom bar, across Rest, the weight and Log set. It now sits at the end of the workout, below the bar, so the bar reads cleanly on every set."
+    ]
+  },
+  {
     "version": "0.27",
     "date": "2026-11-29",
     "title": "Setup you can read",

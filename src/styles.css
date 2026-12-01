@@ -8795,7 +8795,13 @@ body[data-skin="paper"] .paper-program-chip .paper-chip-arrow {
 /* ============================================================ */
 
 /* EFFORT progress card (renderStatsBar)                            */
+/* Static, not sticky: the base rule pins it at bottom: 68px, sized  */
+/* for the old 68px nav. Paper's action bar is ~160px tall, so the   */
+/* transparent box printed over Rest, Weight, Swap and Log set on    */
+/* every set while the session clock ran (F57). In the page flow it  */
+/* sits at the end of the workout, below the bar.                    */
 body[data-skin="paper"] .stats-bar {
+  position: static;
   background: transparent;
   border: 1.4px solid var(--paper-ink-faint);
   border-radius: 0;
