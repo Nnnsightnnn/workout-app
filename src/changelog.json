@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.29",
+    "date": "2026-12-03",
+    "title": "Quieter around the workout",
+    "items": [
+      "The streak count with the flame is gone, from the top of the workout screen and from the Log. The app keeps your sessions; it doesn't keep score of runs.",
+      "Starting a workout no longer puts a quote card over your first exercise.",
+      "Finishing now says, for example, \"Saved 28 sets from your workout\", and stops there, the same as Save & exit. The trophy and the PR count are gone from that message; your PRs are still on the PRs screen and in the Log."
+    ]
+  },
+  {
     "version": "0.28",
     "date": "2026-12-01",
     "title": "A clear bar while the clock runs",
