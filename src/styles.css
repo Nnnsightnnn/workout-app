@@ -6296,6 +6296,9 @@ body[data-skin="paper"] .body-mcard {
   color: var(--paper-fg, #1a1612);
 }
 
+/* Log stats: sessions and PRs (the streak tile was removed, streak memo A) */
+body[data-skin="paper"] .log-stats.log-stats-2 { grid-template-columns: repeat(2, 1fr); }
+
 /* Stat tiles */
 body[data-skin="paper"] .stats-bar .stat-label,
 body[data-skin="paper"] .log-stat-card .log-label {

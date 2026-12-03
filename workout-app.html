@@ -6509,6 +6509,9 @@ body[data-skin="paper"] .body-mcard {
   color: var(--paper-fg, #1a1612);
 }
 
+/* Log stats: sessions and PRs (the streak tile was removed, streak memo A) */
+body[data-skin="paper"] .log-stats.log-stats-2 { grid-template-columns: repeat(2, 1fr); }
+
 /* Stat tiles */
 body[data-skin="paper"] .stats-bar .stat-label,
 body[data-skin="paper"] .log-stat-card .log-label {
@@ -11903,6 +11906,16 @@ body[data-skin="paper"] .sheet .paper-menu-sheet button.paper-menu-item:active {
 // === Inlined from src/changelog.json ===
 const CHANGELOG = [
   {
+    "version": "0.29",
+    "date": "2026-12-03",
+    "title": "Quieter around the workout",
+    "items": [
+      "The streak count with the flame is gone, from the top of the workout screen and from the Log. The app keeps your sessions; it doesn't keep score of runs.",
+      "Starting a workout no longer puts a quote card over your first exercise.",
+      "Finishing now says, for example, \"Saved 28 sets from your workout\", and stops there, the same as Save & exit. The trophy and the PR count are gone from that message; your PRs are still on the PRs screen and in the Log."
+    ]
+  },
+  {
     "version": "0.28",
     "date": "2026-12-01",
     "title": "A clear bar while the clock runs",
@@ -14764,7 +14777,7 @@ function switchUser(id) {
 // VERSION
 // ============================================================
 const APP_VERSION = 23;
-const APP_BUILD = "cc705d33";
+const APP_BUILD = "8cc0b8da";
 const APP_DISPLAY_VERSION = "0." + APP_VERSION;
 
 
@@ -16100,25 +16113,15 @@ function renderTimelineStrip() {
     days.push(todayMs + i * dayMs);
   }
 
-  // Streak (training-frequency-aware)
-  const { count: streak, atRisk: streakAtRisk } = getTrainingStreak(sessions, entry.daysPerWeek);
-
   // Phase info — prefer user's workout-count-based week, fall back to date-based
   const weekNum = entry.currentWeek || getProgramWeek(entry.programStartDate);
   const dynamicPhases = getPhasesForTemplate(entry.templateId, entry.totalWeeks);
   const phase = dynamicPhases ? phaseForWeek(dynamicPhases, weekNum) : getCurrentPhase(tpl, weekNum);
 
-  // Top row: streak + forge counter + phase label
+  // Top row: phase label. No streak: the app tracks showing up, not runs
+  // (ethos; streak memo A, 2026-11-12).
   const infoRow = document.createElement("div");
   infoRow.className = "tl-info-row";
-
-  if (streak > 0) {
-    const streakEl = document.createElement("div");
-    const flameTier = streak >= 30 ? "legendary" : streak >= 14 ? "lg" : streak >= 7 ? "md" : streak >= 3 ? "sm" : "ember";
-    streakEl.className = "tl-streak flame-" + flameTier + (streakAtRisk ? " flame-risk" : "");
-    streakEl.innerHTML = `<span class="tl-flame"></span><span class="tl-streak-num">${streak}</span><span class="tl-streak-label">streak</span>`;
-    infoRow.appendChild(streakEl);
-  }
 
   var displayTotalWeeks = entry.totalWeeks || (tpl && tpl.totalWeeks);
   if (displayTotalWeeks && weekNum) {
@@ -21851,7 +21854,6 @@ function openWorkout(sessionDay) {
   }
   state.workoutView = "chapters";
   updateFinishButton();
-  showToast(getRandomQuote(), "quote", 3500);
   renderWorkoutScreen();
 }
 
@@ -21880,7 +21882,6 @@ function startWorkout() {
   state.workoutView = "chapters";
 
   updateFinishButton();
-  showToast(getRandomQuote(), "quote", 3500);
   renderWorkoutScreen();
 }
 
@@ -21928,7 +21929,6 @@ function _beginWorkoutFocus() {
   state.focusExIdx = 0;
 
   updateFinishButton();
-  showToast(getRandomQuote(), "quote", 3500);
   renderWorkoutScreen();
 }
 
@@ -22281,8 +22281,9 @@ function finishWorkout(opts) {
     setTimeout(() => maybeShowRpFeedbackSheet(day, session.id), 600);
   }
 
-  const hasSuperset = day.blocks.some(b => b.exercises.filter(e => !e.isWarmup).length > 1);
-  const completeLabel = hasSuperset ? "Superset Complete" : "Sets Complete";
+  // Finish confirms in one plain line, the same as Save & exit: no trophy,
+  // no PR count, no exclamation (Kenny's 2026-11-12 call, streak memo A).
+  // The landing's "completed today" card carries the session's facts.
   const exitMode = !autoCompleteUntouched;
 
   state.trimmedBlocks = null;
@@ -22310,12 +22311,7 @@ function finishWorkout(opts) {
         showToast("Program complete! Check settings to restart or switch.", "pr");
       }
       renderWorkoutScreen();
-      const msg2 = exitMode
-        ? _exitToast(sets.length)
-        : (prCount > 0
-            ? `🏆 ${completeLabel}! ${sets.length} sets, ${prCount} PR${prCount>1?'s':''}!`
-            : `✓ ${completeLabel}! ${sets.length} sets in ${formatDuration(duration)}`);
-      setTimeout(() => showToast(msg2, (!exitMode && prCount > 0) ? "pr" : "success"), 1500);
+      setTimeout(() => showToast(_exitToast(sets.length), "success"), 1500);
       return;
     }
   }
@@ -22330,12 +22326,7 @@ function finishWorkout(opts) {
   }
   renderWorkoutScreen();
 
-  const msg = exitMode
-    ? _exitToast(sets.length)
-    : (prCount > 0
-        ? `🏆 ${completeLabel}! ${sets.length} sets, ${prCount} PR${prCount>1?'s':''}!`
-        : `✓ ${completeLabel}! ${sets.length} sets in ${formatDuration(duration)}`);
-  showToast(msg, (!exitMode && prCount > 0) ? "pr" : "success");
+  showToast(_exitToast(sets.length), "success");
 }
 
 function _exitToast(n) {
@@ -22751,12 +22742,9 @@ function renderHistory() {
   let html = "";
 
   // ── Stats trio ──
-  const _apHist = (typeof activeProgram === "function") ? activeProgram() : null;
-  const { count: streak } = getTrainingStreak(sessions, _apHist ? _apHist.daysPerWeek : null);
   const prCount = _countRecentPRs(sessions, thirtyAgo);
-  html += '<div class="log-stats">';
+  html += '<div class="log-stats log-stats-2">';
   html += `<div class="log-stat-card"><div class="log-label">Sessions</div><div class="log-val">${sessions.length}</div><div class="log-sub">${recent30d.length} / 30d</div></div>`;
-  html += `<div class="log-stat-card streak" style="position:relative;"><div style="position:relative;z-index:1;"><div class="log-label accent">Streak</div><div class="log-val">${streak}</div><div class="log-sub">days</div></div></div>`;
   html += `<div class="log-stat-card"><div class="log-label">PRs</div><div class="log-val">${String(prCount).padStart(2, "0")}</div><div class="log-sub">30 days</div></div>`;
   html += '</div>';
 

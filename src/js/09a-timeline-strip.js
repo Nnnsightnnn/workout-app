@@ -98,25 +98,15 @@ function renderTimelineStrip() {
     days.push(todayMs + i * dayMs);
   }
 
-  // Streak (training-frequency-aware)
-  const { count: streak, atRisk: streakAtRisk } = getTrainingStreak(sessions, entry.daysPerWeek);
-
   // Phase info — prefer user's workout-count-based week, fall back to date-based
   const weekNum = entry.currentWeek || getProgramWeek(entry.programStartDate);
   const dynamicPhases = getPhasesForTemplate(entry.templateId, entry.totalWeeks);
   const phase = dynamicPhases ? phaseForWeek(dynamicPhases, weekNum) : getCurrentPhase(tpl, weekNum);
 
-  // Top row: streak + forge counter + phase label
+  // Top row: phase label. No streak: the app tracks showing up, not runs
+  // (ethos; streak memo A, 2026-11-12).
   const infoRow = document.createElement("div");
   infoRow.className = "tl-info-row";
-
-  if (streak > 0) {
-    const streakEl = document.createElement("div");
-    const flameTier = streak >= 30 ? "legendary" : streak >= 14 ? "lg" : streak >= 7 ? "md" : streak >= 3 ? "sm" : "ember";
-    streakEl.className = "tl-streak flame-" + flameTier + (streakAtRisk ? " flame-risk" : "");
-    streakEl.innerHTML = `<span class="tl-flame"></span><span class="tl-streak-num">${streak}</span><span class="tl-streak-label">streak</span>`;
-    infoRow.appendChild(streakEl);
-  }
 
   var displayTotalWeeks = entry.totalWeeks || (tpl && tpl.totalWeeks);
   if (displayTotalWeeks && weekNum) {

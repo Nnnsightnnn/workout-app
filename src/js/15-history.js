@@ -39,12 +39,9 @@ function renderHistory() {
   let html = "";
 
   // ── Stats trio ──
-  const _apHist = (typeof activeProgram === "function") ? activeProgram() : null;
-  const { count: streak } = getTrainingStreak(sessions, _apHist ? _apHist.daysPerWeek : null);
   const prCount = _countRecentPRs(sessions, thirtyAgo);
-  html += '<div class="log-stats">';
+  html += '<div class="log-stats log-stats-2">';
   html += `<div class="log-stat-card"><div class="log-label">Sessions</div><div class="log-val">${sessions.length}</div><div class="log-sub">${recent30d.length} / 30d</div></div>`;
-  html += `<div class="log-stat-card streak" style="position:relative;"><div style="position:relative;z-index:1;"><div class="log-label accent">Streak</div><div class="log-val">${streak}</div><div class="log-sub">days</div></div></div>`;
   html += `<div class="log-stat-card"><div class="log-label">PRs</div><div class="log-val">${String(prCount).padStart(2, "0")}</div><div class="log-sub">30 days</div></div>`;
   html += '</div>';
 

@@ -17,7 +17,6 @@ function openWorkout(sessionDay) {
   }
   state.workoutView = "chapters";
   updateFinishButton();
-  showToast(getRandomQuote(), "quote", 3500);
   renderWorkoutScreen();
 }
 
@@ -46,7 +45,6 @@ function startWorkout() {
   state.workoutView = "chapters";
 
   updateFinishButton();
-  showToast(getRandomQuote(), "quote", 3500);
   renderWorkoutScreen();
 }
 
@@ -94,7 +92,6 @@ function _beginWorkoutFocus() {
   state.focusExIdx = 0;
 
   updateFinishButton();
-  showToast(getRandomQuote(), "quote", 3500);
   renderWorkoutScreen();
 }
 
@@ -447,8 +444,9 @@ function finishWorkout(opts) {
     setTimeout(() => maybeShowRpFeedbackSheet(day, session.id), 600);
   }
 
-  const hasSuperset = day.blocks.some(b => b.exercises.filter(e => !e.isWarmup).length > 1);
-  const completeLabel = hasSuperset ? "Superset Complete" : "Sets Complete";
+  // Finish confirms in one plain line, the same as Save & exit: no trophy,
+  // no PR count, no exclamation (Kenny's 2026-11-12 call, streak memo A).
+  // The landing's "completed today" card carries the session's facts.
   const exitMode = !autoCompleteUntouched;
 
   state.trimmedBlocks = null;
@@ -476,12 +474,7 @@ function finishWorkout(opts) {
         showToast("Program complete! Check settings to restart or switch.", "pr");
       }
       renderWorkoutScreen();
-      const msg2 = exitMode
-        ? _exitToast(sets.length)
-        : (prCount > 0
-            ? `🏆 ${completeLabel}! ${sets.length} sets, ${prCount} PR${prCount>1?'s':''}!`
-            : `✓ ${completeLabel}! ${sets.length} sets in ${formatDuration(duration)}`);
-      setTimeout(() => showToast(msg2, (!exitMode && prCount > 0) ? "pr" : "success"), 1500);
+      setTimeout(() => showToast(_exitToast(sets.length), "success"), 1500);
       return;
     }
   }
@@ -496,12 +489,7 @@ function finishWorkout(opts) {
   }
   renderWorkoutScreen();
 
-  const msg = exitMode
-    ? _exitToast(sets.length)
-    : (prCount > 0
-        ? `🏆 ${completeLabel}! ${sets.length} sets, ${prCount} PR${prCount>1?'s':''}!`
-        : `✓ ${completeLabel}! ${sets.length} sets in ${formatDuration(duration)}`);
-  showToast(msg, (!exitMode && prCount > 0) ? "pr" : "success");
+  showToast(_exitToast(sets.length), "success");
 }
 
 function _exitToast(n) {

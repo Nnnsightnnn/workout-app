@@ -5023,6 +5023,52 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     b.remove();
   });
 
+  // Streak memo A (Kenny, 2026-11-12): no streak count anywhere, no quote
+  // card at Start, and Finish confirms in one plain line with no trophy.
+  t("quiet: no streak on the workout screen or the Log, no quote at Start, a plain Finish line", () => {
+    _resetUserForCtTests();
+    // Five days in a row of training, which the old strip drew as "5 streak".
+    const now = Date.now();
+    const seeded = [];
+    for (let i = 1; i <= 5; i++) seeded.push(_makeSession("q" + i, now - i * 86400000, { prCount: 1 }));
+    w.updateUser(u => { u.sessions = seeded; });
+    w.showScreen("workout");
+    w.renderWorkoutScreen();
+    w.renderTimelineStrip();
+    const strip = w.document.getElementById("timelineStrip");
+    assert(strip && strip.children.length > 0, "the week strip rendered");
+    assert(!strip.querySelector(".tl-streak"), "no streak chip on the workout screen");
+    assert(!/streak/i.test(strip.textContent), "no streak word on the workout screen");
+
+    const toast = w.document.getElementById("toast");
+    toast.className = "toast"; toast.textContent = "";
+    w.state.currentDayId = 1;
+    w.state.dayChosen = true;
+    w.openWorkout();
+    assert(!toast.classList.contains("quote"), "Start shows no quote card (toast: " + toast.className + " " + toast.textContent + ")");
+
+    // A set that is a PR, so the old Finish drew the trophy line.
+    const day = w.getCurrentDay();
+    const block = day.blocks.find(b => b.type !== "warmup" && b.exercises && b.exercises.length > 0);
+    w.saveInput(w.inputKey(block.id, 0, 0, "w"), 999);
+    w.saveInput(w.inputKey(block.id, 0, 0, "r"), 5);
+    w.finishWorkout();
+    const last = w.userData().sessions.slice(-1)[0];
+    assert(last && last.prCount > 0, "the finished session holds a PR");
+    const msg = toast.textContent;
+    assert(!/🏆|Complete!|PR/.test(msg), "Finish line has no trophy, no 'Complete!' and no PR count: " + msg);
+    assert(/^✓ Saved \d+ sets? from your workout$/.test(msg), "Finish line is the plain saved line: " + msg);
+    assert(!toast.classList.contains("pr"), "Finish toast is not the PR style");
+
+    w.showScreen("history");
+    w.renderHistory();
+    const root = w.document.getElementById("historyContent");
+    assert(!root.querySelector(".log-stat-card.streak"), "no streak tile on the Log");
+    const stats = root.querySelector(".log-stats");
+    assert(stats && !/streak/i.test(stats.textContent), "no streak word in the Log's stats");
+    eq(stats.querySelectorAll(".log-stat-card").length, 2, "the Log's stats are sessions and PRs");
+  });
+
   // ── Report a problem ─────────────────────────────────────────────
   // The reporter must tell Kenny where/what/which build, and never leak
   // logged weights or reps.
