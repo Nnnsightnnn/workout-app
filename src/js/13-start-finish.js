@@ -374,10 +374,17 @@ function finishWorkout(opts) {
       priorBest[mpr.exId] = { score, w: mpr.weight, r: mpr.reps };
     }
   });
+  // A set is a record only if it beats every earlier set of its lift, this
+  // session's included, the same rule as recomputeAllIsPR (15b). Without the
+  // running best, four sets at one new weight counted as four PRs, and the
+  // count changed the next time any past session was edited (F62).
   sets.forEach(s => {
     const best = priorBest[s.exId];
     const score = s.weight * (1 + s.reps / 30);
-    if (s.weight > 0 && (!best || score > best.score)) s.isPR = true;
+    if (s.weight > 0 && (!best || score > best.score)) {
+      s.isPR = true;
+      priorBest[s.exId] = { score, w: s.weight, r: s.reps };
+    }
   });
 
   // Collect block-level notes (per-session)

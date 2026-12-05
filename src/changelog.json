@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.30",
+    "date": "2026-12-05",
+    "title": "PRs you can believe",
+    "items": [
+      "A new best now counts once. Four sets at the same new weight used to count as four PRs, so a session could say \"10 PRs\" when you had lifted last week's weights. Now only the first set at a new best is marked PR, the same way the app already recounted when you edited a past session. Sessions saved before today keep the count they had."
+    ]
+  },
+  {
     "version": "0.29",
     "date": "2026-12-03",
     "title": "Quieter around the workout",
