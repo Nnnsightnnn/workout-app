@@ -11906,6 +11906,14 @@ body[data-skin="paper"] .sheet .paper-menu-sheet button.paper-menu-item:active {
 // === Inlined from src/changelog.json ===
 const CHANGELOG = [
   {
+    "version": "0.30",
+    "date": "2026-12-05",
+    "title": "PRs you can believe",
+    "items": [
+      "A new best now counts once. Four sets at the same new weight used to count as four PRs, so a session could say \"10 PRs\" when you had lifted last week's weights. Now only the first set at a new best is marked PR, the same way the app already recounted when you edited a past session. Sessions saved before today keep the count they had."
+    ]
+  },
+  {
     "version": "0.29",
     "date": "2026-12-03",
     "title": "Quieter around the workout",
@@ -14777,7 +14785,7 @@ function switchUser(id) {
 // VERSION
 // ============================================================
 const APP_VERSION = 23;
-const APP_BUILD = "8cc0b8da";
+const APP_BUILD = "b93050b3";
 const APP_DISPLAY_VERSION = "0." + APP_VERSION;
 
 
@@ -22211,10 +22219,17 @@ function finishWorkout(opts) {
       priorBest[mpr.exId] = { score, w: mpr.weight, r: mpr.reps };
     }
   });
+  // A set is a record only if it beats every earlier set of its lift, this
+  // session's included, the same rule as recomputeAllIsPR (15b). Without the
+  // running best, four sets at one new weight counted as four PRs, and the
+  // count changed the next time any past session was edited (F62).
   sets.forEach(s => {
     const best = priorBest[s.exId];
     const score = s.weight * (1 + s.reps / 30);
-    if (s.weight > 0 && (!best || score > best.score)) s.isPR = true;
+    if (s.weight > 0 && (!best || score > best.score)) {
+      s.isPR = true;
+      priorBest[s.exId] = { score, w: s.weight, r: s.reps };
+    }
   });
 
   // Collect block-level notes (per-session)
@@ -28927,10 +28942,21 @@ function finishAdhocWorkout() {
       }
     });
   });
+  // Manual PRs are the floor, and the running best rises within the session,
+  // the same rule as finishWorkout and recomputeAllIsPR (F62).
+  (u.manualPRs || []).forEach(mpr => {
+    const score = calcE1RM(mpr.weight || 0, mpr.reps || 0);
+    if (score > 0 && (!priorBest[mpr.exId] || score > priorBest[mpr.exId].score)) {
+      priorBest[mpr.exId] = { score, w: mpr.weight, r: mpr.reps };
+    }
+  });
   sets.forEach(s => {
     const best = priorBest[s.exId];
     const score = s.weight * (1 + s.reps / 30);
-    if (s.weight > 0 && (!best || score > best.score)) s.isPR = true;
+    if (s.weight > 0 && (!best || score > best.score)) {
+      s.isPR = true;
+      priorBest[s.exId] = { score, w: s.weight, r: s.reps };
+    }
   });
 
   const duration = Math.floor((Date.now() - state.adhocStartedAt) / 1000);

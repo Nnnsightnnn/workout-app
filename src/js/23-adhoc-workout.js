@@ -1157,10 +1157,21 @@ function finishAdhocWorkout() {
       }
     });
   });
+  // Manual PRs are the floor, and the running best rises within the session,
+  // the same rule as finishWorkout and recomputeAllIsPR (F62).
+  (u.manualPRs || []).forEach(mpr => {
+    const score = calcE1RM(mpr.weight || 0, mpr.reps || 0);
+    if (score > 0 && (!priorBest[mpr.exId] || score > priorBest[mpr.exId].score)) {
+      priorBest[mpr.exId] = { score, w: mpr.weight, r: mpr.reps };
+    }
+  });
   sets.forEach(s => {
     const best = priorBest[s.exId];
     const score = s.weight * (1 + s.reps / 30);
-    if (s.weight > 0 && (!best || score > best.score)) s.isPR = true;
+    if (s.weight > 0 && (!best || score > best.score)) {
+      s.isPR = true;
+      priorBest[s.exId] = { score, w: s.weight, r: s.reps };
+    }
   });
 
   const duration = Math.floor((Date.now() - state.adhocStartedAt) / 1000);

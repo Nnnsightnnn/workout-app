@@ -5069,6 +5069,82 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     eq(stats.querySelectorAll(".log-stat-card").length, 2, "the Log's stats are sessions and PRs");
   });
 
+  // F62: Finish counted every set of a lift that beat its old best as a PR
+  // (four sets at a new weight = four PRs), while the app's own recount
+  // (recomputeAllIsPR, run on any past-session edit) counts the first set
+  // only, so the same session's count changed after an unrelated edit.
+  t("PRs: Finish counts a new best once per weight, the same as the recount, and leaves old sessions alone", () => {
+    _resetUserForCtTests();
+    w.state.currentDayId = 1;
+    w.state.dayChosen = true;
+    const day0 = w.getCurrentDay();
+    const block0 = day0.blocks.find(b => b.type !== "warmup" && (b.exercises || []).some(e => !e.bodyweight && !e.isWarmup));
+    const ei = block0.exercises.findIndex(e => !e.bodyweight && !e.isWarmup);
+    const ex = block0.exercises[ei];
+    const exId = ex.exId || ex.name;
+    const n = ex.sets || 3;
+    assert(n >= 2, "the lift has at least two sets: " + n);
+    // An old stored session as the old Finish wrote it: every set flagged.
+    const oldSets = [];
+    for (let i = 0; i < 4; i++) oldSets.push({ exId, exName: ex.name, setIdx: i + 1, weight: 100, reps: 5, rpe: 7, bodyweight: false, isPR: true });
+    const old = _makeSession("f62old", Date.now() - 3 * 86400000, { prCount: 4, sets: oldSets });
+    w.updateUser(u => { u.sessions = [old]; });
+
+    w.openWorkout();
+    const day = w.getCurrentDay();
+    const block = day.blocks.find(b => b.id === block0.id);
+    for (let i = 0; i < n; i++) {
+      w.saveInput(w.inputKey(block.id, ei, i, "w"), 150);
+      w.saveInput(w.inputKey(block.id, ei, i, "r"), 5);
+      w.saveInput(w.inputKey(block.id, ei, i, "status"), "done");
+    }
+    w.finishWorkout({ autoCompleteUntouched: false });
+    const sessions = w.userData().sessions;
+    const fresh = sessions[sessions.length - 1];
+    const lift = fresh.sets.filter(s => s.exId === exId);
+    eq(lift.length, n, "every set of the lift saved");
+    eq(lift.filter(s => s.isPR).length, 1, "one PR for " + n + " sets at the same new best");
+    assert(lift[0].isPR, "the first set at the new best is the one marked");
+    eq(fresh.prCount, 1, "the session reads 1 PR");
+
+    const oldAfter = sessions.find(s => s.id === old.id);
+    eq(oldAfter.prCount, 4, "an old session's stored count is not rewritten by Finish");
+    eq(oldAfter.sets.filter(s => s.isPR).length, 4, "an old session's flags are not rewritten by Finish");
+
+    // The recount a past-session edit runs agrees with what Finish saved.
+    w.recomputeAllIsPR();
+    const recounted = w.userData().sessions.find(s => s.id === fresh.id);
+    eq(recounted.prCount, fresh.prCount, "the recount leaves the new session's count as Finish saved it");
+  });
+
+  t("PRs: a one-off workout counts a new best once and respects manual PRs", () => {
+    _resetUserForCtTests();
+    w.updateUser(u => {
+      u.sessions = [];
+      u.manualPRs = [{ id: "mpr-f62", exId: "zz_f62_bench", weight: 200, reps: 5 }];
+    });
+    w.state.adhocActive = true;
+    w.state.adhocCustomName = null;
+    w.state.adhocSavedWorkoutId = null;
+    w.state.adhocStartedAt = Date.now() - 600000;
+    w.state.adhocDay = { name: "F62 one-off", blocks: [{ id: "adhoc", name: "Main", exercises: [
+      { exId: "zz_f62_bench", name: "Bench F62", sets: 3 },
+      { exId: "zz_f62_curl", name: "Curl F62", sets: 3 }
+    ] }] };
+    w.state.adhocInputs = {};
+    for (let si = 0; si < 3; si++) {
+      w.state.adhocInputs[`adhoc|0|0|${si}`] = { w: 150, r: 5, status: "done" };
+      w.state.adhocInputs[`adhoc|0|1|${si}`] = { w: 30, r: 10, status: "done" };
+    }
+    w.finishAdhocWorkout();
+    const sessions = w.userData().sessions;
+    const s = sessions[sessions.length - 1];
+    eq(s.sets.filter(x => x.exId === "zz_f62_bench" && x.isPR).length, 0, "150 × 5 under a manual 200 × 5 is not a PR");
+    eq(s.sets.filter(x => x.exId === "zz_f62_curl" && x.isPR).length, 1, "three sets at one new best are one PR");
+    eq(s.prCount, 1, "the one-off reads 1 PR");
+    w.updateUser(u => { u.manualPRs = []; });
+  });
+
   // ── Report a problem ─────────────────────────────────────────────
   // The reporter must tell Kenny where/what/which build, and never leak
   // logged weights or reps.
