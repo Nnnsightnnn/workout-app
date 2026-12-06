@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.31",
+    "date": "2026-12-06",
+    "title": "Four questions to your first set",
+    "items": [
+      "Someone opening the app for the first time now answers four questions (how long they've trained, days per week, session length, equipment) and their name, then lands on their first set. It used to be thirteen screens. Goals, which weekdays, body weight, smart weight suggestions and the rest are still there, in Settings under Update Training Profile, and nothing changes for anyone already set up."
+    ]
+  },
+  {
     "version": "0.30",
     "date": "2026-12-05",
     "title": "PRs you can believe",

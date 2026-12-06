@@ -111,6 +111,56 @@ async function coreLoop(page, errors, opts) {
 // Independent tests: let both workers share the file.
 test.describe.configure({ mode: "parallel" });
 
+// Contrast of every visible text line inside the onboarding overlay against
+// the colours composited behind it (WCAG: 3:1 for large text, else 4.5:1).
+// Animations are finished first so a fade-in isn't read as faint ink.
+// Background images (gradients) are not composited: text on one is measured
+// against the colour beneath it, so keep paper surfaces flat.
+const obUnreadable = page => page.evaluate(() => {
+  document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} });
+  const parse = s => {
+    const m = /rgba?\(([^)]+)\)/.exec(s || "");
+    if (!m) return null;
+    const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+  };
+  const over = (t, b) => ({ r: t.r * t.a + b.r * (1 - t.a), g: t.g * t.a + b.g * (1 - t.a), b: t.b * t.a + b.b * (1 - t.a), a: 1 });
+  const lum = c => {
+    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  };
+  const out = [];
+  const root = document.getElementById("onboardingOverlay");
+  for (const el of root.querySelectorAll("*")) {
+    const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim();
+    if (!own || !/[A-Za-z0-9]/.test(own)) continue;
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    if (!r.width || !r.height || cs.visibility === "hidden") continue;
+    // "Don't show me this again" is deliberately quiet; it is not a step.
+    if (el.closest(".ob-dismiss-btn")) continue;
+    const chain = [];
+    for (let e = el; e; e = e.parentElement) chain.push(e);
+    let bg = { r: 255, g: 255, b: 255, a: 1 };
+    let opacity = 1;
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const s = getComputedStyle(chain[i]);
+      const c = parse(s.backgroundColor);
+      if (c && c.a > 0) bg = over(c, bg);
+      opacity *= parseFloat(s.opacity);
+    }
+    const fg = parse(cs.color);
+    fg.a *= opacity;
+    const ink = over(fg, bg);
+    const L1 = lum(ink), L2 = lum(bg);
+    const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    const size = parseFloat(cs.fontSize);
+    const large = size >= 24 || (size >= 18.66 && parseInt(cs.fontWeight, 10) >= 700);
+    if (ratio < (large ? 3 : 4.5)) out.push(`${own.slice(0, 40)} (${ratio.toFixed(2)}:1)`);
+  }
+  return out;
+});
+
 test.describe("personas", () => {
   test("fresh first-run: onboarding shows, then the core loop works", async ({ page }) => {
     const errors = await P.instrument(page);
@@ -499,88 +549,28 @@ test.describe("personas", () => {
     await expect(page.locator("#onboardingOverlay")).toHaveClass(/active/);
     const title = page.locator(".ob-title");
 
-    // Contrast of every visible text line inside the overlay against the
-    // colours composited behind it (WCAG: 3:1 for large text, else 4.5:1).
-    // Animations are finished first so a fade-in isn't read as faint ink.
-    // Background images (gradients) are not composited: text on one is
-    // measured against the colour beneath it, so keep paper surfaces flat.
-    const unreadable = () => page.evaluate(() => {
-      document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} });
-      const parse = s => {
-        const m = /rgba?\(([^)]+)\)/.exec(s || "");
-        if (!m) return null;
-        const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
-        return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
-      };
-      const over = (t, b) => ({ r: t.r * t.a + b.r * (1 - t.a), g: t.g * t.a + b.g * (1 - t.a), b: t.b * t.a + b.b * (1 - t.a), a: 1 });
-      const lum = c => {
-        const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
-      };
-      const out = [];
-      const root = document.getElementById("onboardingOverlay");
-      for (const el of root.querySelectorAll("*")) {
-        const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim();
-        if (!own || !/[A-Za-z0-9]/.test(own)) continue;
-        const r = el.getBoundingClientRect();
-        const cs = getComputedStyle(el);
-        if (!r.width || !r.height || cs.visibility === "hidden") continue;
-        // "Don't show me this again" is deliberately quiet; it is not a step.
-        if (el.closest(".ob-dismiss-btn")) continue;
-        const chain = [];
-        for (let e = el; e; e = e.parentElement) chain.push(e);
-        let bg = { r: 255, g: 255, b: 255, a: 1 };
-        let opacity = 1;
-        for (let i = chain.length - 1; i >= 0; i--) {
-          const s = getComputedStyle(chain[i]);
-          const c = parse(s.backgroundColor);
-          if (c && c.a > 0) bg = over(c, bg);
-          opacity *= parseFloat(s.opacity);
-        }
-        const fg = parse(cs.color);
-        fg.a *= opacity;
-        const ink = over(fg, bg);
-        const L1 = lum(ink), L2 = lum(bg);
-        const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
-        const size = parseFloat(cs.fontSize);
-        const large = size >= 24 || (size >= 18.66 && parseInt(cs.fontWeight, 10) >= 700);
-        if (ratio < (large ? 3 : 4.5)) out.push(`${own.slice(0, 40)} (${ratio.toFixed(2)}:1)`);
-      }
-      return out;
-    });
+    const unreadable = () => obUnreadable(page);
 
-    await expect(title).toContainText("training goals");
-    await page.locator('.ob-option[data-value="strength"]').tap();
-    await expect(page.locator('.ob-option[data-value="strength"]')).toHaveClass(/selected/);
-    expect(await unreadable(), "goals screen, Strength selected").toEqual([]);
-    await page.locator("#obContinueBtn").tap();
-    await expect(title).toContainText("physique");
-    await page.locator("#obSkipBtn").tap();
-    await expect(title).toContainText("body composition");
-    await page.locator('.ob-option[data-value="muscle"]').tap();
+    // Since F7b (2026-12-06) a first run asks four questions (experience,
+    // days per week, session length, equipment), then the name; the rest is
+    // asked from Settings. Before: 13 question screens.
+    const label = page.locator(".ob-step-label");
     await expect(title).toContainText("How long have you been training");
+    await expect(label).toHaveText("Step 1 of 4");
+    await expect(page.locator("#obBackBtn"), "no Back on the first question").toHaveCount(0);
+    expect(await unreadable(), "first question").toEqual([]);
     await page.locator('.ob-option[data-value="beginner"]').tap();
     await expect(title).toContainText("days per week");
     await page.locator('.ob-option[data-value="3"]').tap();
-    await expect(title).toContainText("Which days");
-    await page.locator("#obSkipBtn").tap();
-    await expect(title).toContainText("How long");
+    await expect(title).toContainText("per session");
     await page.locator('.ob-option[data-value="60"]').tap();
-    await expect(page.locator('.ob-option[data-value="male"]')).toBeVisible();
-    await page.locator('.ob-option[data-value="male"]').tap();
-    await expect(page.locator('.ob-option[data-value="full"]')).toBeVisible();
+    await expect(title).toContainText("equipment");
+    await expect(label).toHaveText("Step 4 of 4");
+    expect(await unreadable(), "equipment screen").toEqual([]);
     await page.locator('.ob-option[data-value="full"]').tap();
-    await expect(title).toContainText("Fine-tune");
-    await expect(page.locator(".ob-eq-chip.selected").first()).toBeVisible();
-    expect(await unreadable(), "equipment screen, the gym's kit selected").toEqual([]);
-    await page.locator("#obContinueBtn").tap();
-    await expect(title).toContainText("Age range");
-    await page.locator("#obSkipBtn").tap();
-    await expect(title).toContainText("body weight");
-    await page.locator("#obSkipBtn").tap();
-    await expect(title).toContainText("smart weight");
-    await page.locator('.ob-option[data-value="no"]').tap();
     await expect(page.locator(".ob-program-name")).toBeVisible();
+    await expect(page.locator(".ob-program-name")).toContainText("Novice Linear Progression");
+    await expect(page.locator(".ob-handoff"), "no claim about a goal nobody picked").not.toContainText("Matches your goal");
     expect(await unreadable(), "handoff screen").toEqual([]);
 
     await page.locator("#obNameInput").fill("Sam");
@@ -592,6 +582,44 @@ test.describe("personas", () => {
     await expect(page.locator("#tutorialOverlay"), "no tour over the first workout").not.toHaveClass(/active/);
     await page.locator(".paper-action-log").first().tap({ timeout: 15000 });
     await page.waitForFunction(() => Object.values(getDraft().inputs).filter(v => v === "done").length === 1);
+    expect(errors, "page errors / console.error").toEqual([]);
+  });
+
+  test("settings: Update Training Profile still asks every question, and the goal and equipment screens read", async ({ page }) => {
+    // The questions a first run no longer asks (F7b) live here; keep the
+    // F7a contrast check on the screens only this path shows now.
+    test.setTimeout(60_000);
+    const errors = await P.instrument(page);
+    await P.seedUser(page, { name: "Profile", templateId: "upperlower4" });
+    const title = page.locator(".ob-title");
+    await page.locator("#paperMenuBtn").tap({ timeout: 15000 });
+    await page.locator('[data-paper-menu-screen="settings"]').tap({ timeout: 15000 });
+    await page.getByText("Update Training Profile").tap({ timeout: 15000 });
+    await expect(page.locator("#onboardingOverlay")).toHaveClass(/active/);
+    await expect(title).toContainText("training goals");
+    await page.locator('.ob-option[data-value="strength"]').tap();
+    await expect(page.locator('.ob-option[data-value="strength"]')).toHaveClass(/selected/);
+    expect(await obUnreadable(page), "goals screen, Strength selected").toEqual([]);
+    await page.locator("#obContinueBtn").tap();
+    await expect(title).toContainText("physique");
+    await page.locator("#obSkipBtn").tap();
+    await expect(title).toContainText("body composition");
+    await page.locator('.ob-option[data-value="muscle"]').tap();
+    await expect(title).toContainText("How long have you been training");
+    await page.locator('.ob-option[data-value="beginner"]').tap();
+    await expect(title).toContainText("days per week");
+    await page.locator('.ob-option[data-value="3"]').tap();
+    await expect(title).toContainText("Which days");
+    await page.locator("#obSkipBtn").tap();
+    await expect(title).toContainText("per session");
+    await page.locator('.ob-option[data-value="60"]').tap();
+    await expect(page.locator('.ob-option[data-value="male"]')).toBeVisible();
+    await page.locator('.ob-option[data-value="male"]').tap();
+    await expect(page.locator('.ob-option[data-value="full"]')).toBeVisible();
+    await page.locator('.ob-option[data-value="full"]').tap();
+    await expect(title).toContainText("Fine-tune");
+    await expect(page.locator(".ob-eq-chip.selected").first()).toBeVisible();
+    expect(await obUnreadable(page), "equipment fine-tune, the gym's kit selected").toEqual([]);
     expect(errors, "page errors / console.error").toEqual([]);
   });
 

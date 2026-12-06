@@ -2573,8 +2573,12 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
       experience:"intermediate", days:4, duration:60, gender:"female",
       equipment:"full", smartSuggestions:"yes", injuries:["none"]
     };
-    const r = runOnboarding(persona);
-    onboardingMetrics.push({ name: "female-glutes-4day", ...r });
+    // Since F7b (2026-12-06) a first run asks four questions; tailoring,
+    // physique and smart suggestions are asked from Settings ("Update
+    // Training Profile"), which runs every question.
+    w.addUser("Glutes", "ss3");
+    const r = runOnboarding(persona, { redo: true });
+    onboardingMetrics.push({ name: "female-glutes-4day (settings)", ...r });
     eq(r.finalState.recommendedTemplate, "filly4", "filly4 recommended for female+glutes+4day");
     assert(r.stepsVisited.includes("rpeCalibration"), "rpeCalibration shown when smartSuggestions=yes");
     assert(r.finalState.rpeCalibration && r.finalState.rpeCalibration.completedAt, "rpeCalibration timestamp set");
@@ -2601,8 +2605,9 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
       days:5, duration:90, gender:"male", equipment:"full",
       smartSuggestions:"no", injuries:["none"]
     };
-    const r = runOnboarding(persona);
-    onboardingMetrics.push({ name: "advanced-5day-strength", ...r });
+    w.addUser("Advanced", "ss3"); // goals are asked from Settings since F7b
+    const r = runOnboarding(persona, { redo: true });
+    onboardingMetrics.push({ name: "advanced-5day-strength (settings)", ...r });
     eq(r.finalState.recommendedTemplate, "conjugate5", "conjugate5 for advanced+5day+strength");
   });
 
@@ -2639,14 +2644,105 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     assert(w.getDraft(), "first workout is open and ready to log");
   });
 
+  // ---- 24c. F7b: a first run asks four questions, then the name ------
+  // Kenny's onboarding memo B (2026-11-12): keep experience, days per week,
+  // session length and equipment, and the name; the rest moves to Settings
+  // with defaults. Before: 13 question screens ("of 12", then "of 13").
+  t("F7b first run: four questions, then the name, and the handoff claims no goal", () => {
+    resetForOnboarding();
+    _syncTimeouts();
+    try {
+      w.showOnboardingFlow(false);
+      const label = w.document.querySelector(".ob-step-label").textContent.trim();
+      eq(label, "Step 1 of 4", "the first screen counts four questions");
+    } finally { _restoreTimeouts(); }
+    resetForOnboarding();
+    const r = runOnboarding({ experience: "beginner", days: 3, duration: "60", equipment: "full" });
+    eq(JSON.stringify(r.stepsVisited), JSON.stringify(["experience", "days", "duration", "equipment"]),
+      "a first run asks experience, days, duration and equipment only");
+    eq(r.clickCount, 4, "one tap per question");
+    const ob = r.finalState;
+    eq(JSON.stringify(ob.goals), JSON.stringify(["general"]), "goal takes the existing default");
+    ["physiquePriority", "bodyGoal", "gender", "age", "bodyWeight", "smartSuggestions"].forEach(k =>
+      eq(ob[k], undefined, k + " left unset, so the engine's own default applies"));
+    const handoff = w.document.querySelector(".ob-handoff").textContent;
+    assert(!/Matches your goal/.test(handoff), "no 'Matches your goal' for a goal nobody picked");
+    assert(/Update Training Profile/.test(handoff), "the handoff says where the other questions live");
+  });
+
+  // Kenny's condition 1: the defaults build the same program a newcomer gets
+  // today from the most common answers. "Most common" = the answers the old
+  // first run stored when a newcomer took each moved question's default:
+  // goal General Fitness, Build Muscle, No Preference, smart suggestions off,
+  // the equipment preset accepted, and Skip on every skippable question.
+  // These are also getUserProfile()'s defaults.
+  t("F7b first run: every kept answer builds the program the old common answers built", () => {
+    const fails = [];
+    let n = 0;
+    const exps = ["beginner", "intermediate", "advanced"], dayss = [2, 3, 4, 5, 6];
+    const durs = ["30", "45", "60", "90"], eqs = ["full", "barbell", "bodyweight"];
+    const pick = ap => JSON.stringify({ t: ap.templateId, p: ap.program, d: ap.daysPerWeek, wk: ap.totalWeeks, s: ap.weeklySchedule });
+    for (const experience of exps) for (const days of dayss) for (const duration of durs) for (const equipment of eqs) {
+      n++;
+      const kept = { experience, days, duration, equipment };
+      // Old: the common answers, stored the way the old flow stored them.
+      w.localStorage.clear();
+      const common = Object.assign({ goals: ["general"], bodyGoal: "muscle", gender: "skip",
+        equipmentDetail: w.EQUIPMENT_PRESETS[equipment].slice(), smartSuggestions: "no", injuries: ["none"] }, kept);
+      const oldOb = w.saveOnboarding(common);
+      const oldProfile = JSON.stringify(w.getUserProfile());
+      w.addUser("Old", oldOb.recommendedTemplate);
+      const oldProg = pick(w.activeProgram());
+      // New: drive the first run itself.
+      w.localStorage.clear();
+      const r = runOnboarding(kept);
+      const newProfile = JSON.stringify(w.getUserProfile());
+      w.addUser("New", r.finalState.recommendedTemplate);
+      const newProg = pick(w.activeProgram());
+      if (r.finalState.recommendedTemplate !== oldOb.recommendedTemplate)
+        fails.push(`${JSON.stringify(kept)}: template ${r.finalState.recommendedTemplate} vs ${oldOb.recommendedTemplate}`);
+      else if (newProfile !== oldProfile) fails.push(`${JSON.stringify(kept)}: profile ${newProfile} vs ${oldProfile}`);
+      else if (newProg !== oldProg) fails.push(`${JSON.stringify(kept)}: built program differs`);
+    }
+    if (fails.length) throw new Error(fails.length + "/" + n + " differ:\n  " + fails.slice(0, 5).join("\n  "));
+    eq(n, 180, "all 180 combinations checked");
+  });
+
+  // Kenny's condition 2: existing lifters' stored answers and programs don't
+  // change, and Settings still asks every question. An old-shape store with
+  // every answer set (as the 13-question flow wrote it) boots untouched.
+  t("F7b existing lifter: a full stored profile and program boot untouched; Settings asks everything", () => {
+    resetForOnboarding();
+    const full = { goals: ["strength", "hypertrophy"], physiquePriority: ["bigger_arms"], bodyGoal: "fat_loss",
+      experience: "intermediate", days: 4, selectedDays: ["mon", "tue", "thu", "fri"], duration: "60",
+      gender: "female", equipment: "barbell", equipmentDetail: ["barbell", "dumbbell", "bench", "rack"],
+      age: "40plus", bodyWeight: 180, smartSuggestions: "yes", rpeCalibration: { completedAt: 1700000000000 },
+      injuries: ["knees"] };
+    w.saveOnboarding(full);
+    w.addUser("Old Hand", w.loadStore().onboarding.recommendedTemplate);
+    const before = w.localStorage.getItem("kn-lifts-v3");
+    const s0 = JSON.parse(before);
+    w.closeOnboarding(); // the reset's first-run overlay; a real reopen starts with a fresh page
+    w.init(); // a later open on the new build
+    const s1 = JSON.parse(w.localStorage.getItem("kn-lifts-v3"));
+    eq(JSON.stringify(s1.onboarding), JSON.stringify(s0.onboarding), "stored answers unchanged after boot");
+    eq(JSON.stringify(s1.users[0].programs), JSON.stringify(s0.users[0].programs), "stored programs unchanged after boot");
+    assert(!w.document.getElementById("onboardingOverlay").classList.contains("active"), "no questions on open");
+    const r = runOnboarding(full, { redo: true });
+    ["goals", "physiquePriority", "bodyGoal", "experience", "days", "selectedDays", "duration", "gender",
+     "equipment", "equipmentDetail", "age", "bodyWeight", "smartSuggestions", "rpeCalibration", "injuries"]
+      .forEach(id => assert(r.stepsVisited.includes(id), "Settings asks " + id));
+  });
+
   // ---- 25. Conditional rendering: rpeCalibration only when smartSuggestions=yes
   t("conditional: rpeCalibration step hidden when smartSuggestions=no", () => {
     resetForOnboarding();
+    w.addUser("Cond", "ss3"); // smart suggestions are asked from Settings since F7b
     const r = runOnboarding({
       goals:["general"], bodyGoal:"maintain", experience:"intermediate",
       days:3, duration:60, gender:"male", equipment:"full",
       smartSuggestions:"no", injuries:["none"]
-    });
+    }, { redo: true });
     assert(!r.stepsVisited.includes("rpeCalibration"), "rpeCalibration was skipped");
     assert(r.stepsVisited.includes("smartSuggestions"), "smartSuggestions was visited");
   });
@@ -2699,13 +2795,12 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     _syncTimeouts();
     try {
       w.showOnboardingFlow(false);
-      eq(getCurrentStepId(), "goals", "start at goals");
-      clickOption("strength");
-      clickSel("#obContinueBtn");
-      // Should be at physiquePriority now
-      eq(getCurrentStepId(), "physiquePriority", "advanced to physiquePriority");
+      eq(getCurrentStepId(), "experience", "a first run starts at experience (F7b)");
+      assert(!w.document.getElementById("obBackBtn"), "no Back on the first question");
+      clickOption("beginner");
+      eq(getCurrentStepId(), "days", "advanced to days");
       clickSel("#obBackBtn");
-      eq(getCurrentStepId(), "goals", "back returns to goals");
+      eq(getCurrentStepId(), "experience", "back returns to experience");
     } finally {
       _restoreTimeouts();
     }
@@ -2809,7 +2904,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
       days:4, duration:60, gender:"male", equipment:"full",
       smartSuggestions:"no", injuries:["none"]
     };
-    runOnboarding(seed);
+    w.saveOnboarding(seed); // a profile with a goal, as Settings or a pre-F7b first run stores it
     w.addUser("Redo Tester", w.loadStore().onboarding.recommendedTemplate);
     // Now manually set dismissedAt to verify redo clears it
     const s1 = w.loadStore();

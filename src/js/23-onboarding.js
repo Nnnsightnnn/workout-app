@@ -412,7 +412,15 @@ function dismissOnboarding() {
   }
 }
 
+// A first run asks only what picks the program and shapes its week (Kenny,
+// onboarding memo B, 2026-11-12). The rest is asked from Settings, "Update
+// Training Profile". Unasked answers stay unset, so the engine's own defaults
+// (getRecommendedTemplate, getUserProfile) choose exactly as they do today
+// for a skipped question.
+const OB_FIRST_RUN_STEPS = ["experience", "days", "duration", "equipment"];
+
 function _obIsStepVisible(step) {
+  if (!_obIsRedo && !OB_FIRST_RUN_STEPS.includes(step.id)) return false;
   return !step.showIf || step.showIf(_obAnswers);
 }
 
@@ -520,7 +528,7 @@ function _renderObStep() {
     <div class="ob-progress"><div class="ob-progress-fill" style="width:${pct}%"></div></div>
     <div class="ob-dots">${_obBuildDots(visibleSteps, visibleIndex)}</div>
     <div class="ob-body">
-      ${_obStep > 0 ? `<div class="ob-nav-row"><button class="ob-back-btn" id="obBackBtn">← Back</button></div>` : ""}
+      ${visibleIndex > 0 ? `<div class="ob-nav-row"><button class="ob-back-btn" id="obBackBtn">← Back</button></div>` : ""}
       <div class="ob-step-label">Step ${visibleIndex + 1} of ${total}</div>
       <h2 class="ob-title">${step.title}</h2>
       ${step.subtitle ? `<p class="ob-subtitle">${step.subtitle}</p>` : ""}
@@ -699,7 +707,9 @@ function _buildHandoffReasons(a, tplId) {
                        athletic: "Athletic Performance", general: "General Fitness" };
   const reasons = [];
   const goals = a.goals && a.goals.length ? a.goals : (a.goal ? [a.goal] : []);
-  if (goals.length) {
+  // A first run doesn't ask the goal; don't claim to match one nobody picked.
+  const goalsAsked = _obIsRedo || OB_FIRST_RUN_STEPS.includes("goals");
+  if (goals.length && goalsAsked) {
     const goalText = goals.map(g => goalLabels[g] || g).join(" + ");
     reasons.push(`Matches your goal${goals.length > 1 ? "s" : ""}: <strong>${goalText}</strong>`);
   }
@@ -753,6 +763,7 @@ function _renderObHandoff(onb) {
       <p class="ob-handoff-identity">${identityMsg}</p>
       <div class="ob-program-name">${tplName}</div>
       <ul class="ob-reasons">${reasonsHtml}</ul>
+      <p class="ob-handoff-hint ob-handoff-later">Your goals, body weight and the rest can wait. They're in Settings, under Update Training Profile.</p>
       <input type="text" class="name-input ob-name-input" id="obNameInput" placeholder="Your name" maxlength="40" autocomplete="off">
       <div class="ob-actions">
         <button class="ob-continue-btn" id="obStartBtn">Let's Go →</button>
