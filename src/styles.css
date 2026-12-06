@@ -9599,6 +9599,12 @@ body[data-skin="paper"] .onboarding-overlay .ob-continue-btn {
 }
 body[data-skin="paper"] .onboarding-overlay .ob-continue-btn::before,
 body[data-skin="paper"] .onboarding-overlay .ob-continue-btn::after { display: none; }
+/* First-run handoff: where the questions a first run skips now live. A plain
+   line under the reasons, clear of the name field. */
+body[data-skin="paper"] .onboarding-overlay .ob-handoff .ob-handoff-later {
+  text-align: left;
+  margin: -12px 0 18px;
+}
 
 /* Tutorial overlay bubble                                           */
 body[data-skin="paper"] .tutorial-bubble {
