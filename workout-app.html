@@ -11066,6 +11066,24 @@ body[data-skin="paper"] .sr-set-idx {
   font-family: var(--paper-form);
   color: var(--paper-ink-faint);
 }
+/* The saved weight × reps is what a lifter opens this sheet to read. The base
+   rule's --text is the old dark theme's near-white, so in cream it vanished;
+   take the row's ink instead (F63). */
+body[data-skin="paper"] .sr-set-val { color: inherit; }
+body[data-skin="paper"] .sr-notes { border-top: 1px dashed var(--paper-ink-mist); }
+body[data-skin="paper"] .sr-notes-label {
+  font-family: var(--paper-form);
+  color: var(--paper-ink-faint);
+}
+body[data-skin="paper"] .sr-note {
+  font-family: var(--paper-hand);
+  font-size: 15px;
+  color: var(--paper-ink);
+}
+body[data-skin="paper"] .sr-note-block {
+  font-family: var(--paper-form);
+  color: var(--paper-ink-faint);
+}
 body[data-skin="paper"] .sr-set-rpe {
   font-family: var(--paper-form);
   color: var(--paper-ink-faint);
@@ -11911,6 +11929,14 @@ body[data-skin="paper"] .sheet .paper-menu-sheet button.paper-menu-item:active {
 
 // === Inlined from src/changelog.json ===
 const CHANGELOG = [
+  {
+    "version": "0.32",
+    "date": "2026-12-08",
+    "title": "Your saved sets, readable",
+    "items": [
+      "When you tap a finished session to look back at it, each set's weight and reps were nearly white on the cream page, so the numbers you came to check were the hardest thing to read. They are now written in your notebook's ink, and so are your notes from the session."
+    ]
+  },
   {
     "version": "0.31",
     "date": "2026-12-06",
@@ -14799,7 +14825,7 @@ function switchUser(id) {
 // VERSION
 // ============================================================
 const APP_VERSION = 23;
-const APP_BUILD = "dcb1214f";
+const APP_BUILD = "f2ff84ca";
 const APP_DISPLAY_VERSION = "0." + APP_VERSION;
 
 

@@ -111,12 +111,13 @@ async function coreLoop(page, errors, opts) {
 // Independent tests: let both workers share the file.
 test.describe.configure({ mode: "parallel" });
 
-// Contrast of every visible text line inside the onboarding overlay against
-// the colours composited behind it (WCAG: 3:1 for large text, else 4.5:1).
+// Contrast of every visible text line inside a root element against the
+// colours composited behind it (WCAG: 3:1 for large text, else 4.5:1).
 // Animations are finished first so a fade-in isn't read as faint ink.
 // Background images (gradients) are not composited: text on one is measured
 // against the colour beneath it, so keep paper surfaces flat.
-const obUnreadable = page => page.evaluate(() => {
+// Lines inside `skipSel` are not checked.
+const unreadableIn = (page, rootSel, skipSel) => page.evaluate(([rootSel, skipSel]) => {
   document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} });
   const parse = s => {
     const m = /rgba?\(([^)]+)\)/.exec(s || "");
@@ -130,15 +131,15 @@ const obUnreadable = page => page.evaluate(() => {
     return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
   };
   const out = [];
-  const root = document.getElementById("onboardingOverlay");
+  const root = document.querySelector(rootSel);
+  if (!root) return ["no " + rootSel];
   for (const el of root.querySelectorAll("*")) {
     const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim();
     if (!own || !/[A-Za-z0-9]/.test(own)) continue;
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
     if (!r.width || !r.height || cs.visibility === "hidden") continue;
-    // "Don't show me this again" is deliberately quiet; it is not a step.
-    if (el.closest(".ob-dismiss-btn")) continue;
+    if (skipSel && el.closest(skipSel)) continue;
     const chain = [];
     for (let e = el; e; e = e.parentElement) chain.push(e);
     let bg = { r: 255, g: 255, b: 255, a: 1 };
@@ -159,7 +160,9 @@ const obUnreadable = page => page.evaluate(() => {
     if (ratio < (large ? 3 : 4.5)) out.push(`${own.slice(0, 40)} (${ratio.toFixed(2)}:1)`);
   }
   return out;
-});
+}, [rootSel, skipSel || null]);
+// "Don't show me this again" is deliberately quiet; it is not a step.
+const obUnreadable = page => unreadableIn(page, "#onboardingOverlay", ".ob-dismiss-btn");
 
 test.describe("personas", () => {
   test("fresh first-run: onboarding shows, then the core loop works", async ({ page }) => {
@@ -666,6 +669,45 @@ test.describe("personas", () => {
     await next.locator(".paper-day-card-name").tap({ timeout: 15000 });
     await page.waitForFunction(() => !!getDraft());
     expect(await page.evaluate(() => getDraft().dayId), "a tap on the next card starts that day").toBe(nextDay);
+    expect(errors, "page errors / console.error").toEqual([]);
+  });
+
+  // Regression (2026-12-08, F63): in the sheet a "Completed today" card opens,
+  // each set's weight x reps used the old dark theme's near-white --text, so
+  // on cream paper the numbers a lifter opens it to check read at 1.04:1, and
+  // the session's notes had no paper rules at all. Real taps: Start, Log set,
+  // Save & exit, Save and end, the card. The typewriter labels (set index,
+  // RPE, date, stat labels) use the paper's faint ink on purpose and are not
+  // checked here.
+  test("review sheet: a finished session's sets and notes read on cream paper", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = await P.instrument(page);
+    await P.seedUser(page, { name: "Review", templateId: "upperlower4" });
+    await P.startToday(page);
+    await page.locator(".paper-action-log").first().tap({ timeout: 15000 });
+    await page.waitForFunction(() => Object.values(getDraft().inputs).filter(v => v === "done").length === 1);
+    // A block note, as the block's "add a note..." field saves it on change.
+    // The list redraws a beat after Log set; a redraw mid-fill swaps in an
+    // empty field, so wait on the note's value in the draft, retyping if a
+    // redraw ate it (L-017: wait on the data, not on the screen).
+    const note = page.locator(".paper-block-note input").first();
+    await expect.poll(async () => {
+      await note.fill("left knee a bit tight");
+      await note.dispatchEvent("change");
+      return page.evaluate(() => {
+        const e = Object.entries(getDraft().inputs).find(([k]) => /\|__note$/.test(k));
+        return e ? e[1] : null;
+      });
+    }, { timeout: 15000 }).toBe("left knee a bit tight");
+    await page.locator(".paper-action-exit").first().tap({ timeout: 15000 });
+    await page.locator("#exitWorkoutConfirm").tap({ timeout: 15000 });
+    await page.waitForFunction(() => !getDraft() && userData().sessions.length === 1);
+    await page.locator(".ct-card").first().tap({ timeout: 15000 });
+    const sheet = page.locator(".session-review");
+    await expect(sheet.locator(".sr-set-val").first()).toBeVisible({ timeout: 15000 });
+    await expect(sheet.locator(".sr-note")).toContainText("left knee a bit tight");
+    const labels = ".sr-set-idx, .sr-set-rpe, .sr-meta, .sr-stat-label, .sr-notes-label, .sr-note-block, .sr-close-btn, .sr-footer";
+    expect(await unreadableIn(page, ".session-review", labels), "sets and notes in cream").toEqual([]);
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
