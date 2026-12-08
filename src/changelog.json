@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.32",
+    "date": "2026-12-08",
+    "title": "Your saved sets, readable",
+    "items": [
+      "When you tap a finished session to look back at it, each set's weight and reps were nearly white on the cream page, so the numbers you came to check were the hardest thing to read. They are now written in your notebook's ink, and so are your notes from the session."
+    ]
+  },
+  {
     "version": "0.31",
     "date": "2026-12-06",
     "title": "Four questions to your first set",
