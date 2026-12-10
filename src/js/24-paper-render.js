@@ -1021,6 +1021,20 @@ function paperFollowActiveRow(row, key) {
   const TOP = 104; // clears the MENU note in the top corner
   const GAP = 12;
   if (top >= 0 && r.bottom <= br.top - GAP) return; // name and set both in view
+  // When the day's title is still on screen (the moment after Start), move
+  // only as far as clears the bar if that keeps the title in view. A
+  // newcomer's first set sat a few pixels under the bar's clearance, so the
+  // jump below put the warm-up at the top with no word of what the day was
+  // (F68). Later in the session the title is long gone and this never fires.
+  const clear = r.bottom - (br.top - GAP);
+  const title = document.getElementById("dayName");
+  const tr = title && title.getBoundingClientRect();
+  if (top >= 0 && tr && tr.height && tr.top >= 0 && tr.top - clear >= 0) {
+    const calm = window.matchMedia
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollBy({ top: clear, behavior: calm ? "auto" : "smooth" });
+    return;
+  }
   let delta = top - TOP;
   // A long set list: keep the set itself clear of the bar first.
   if (r.bottom - delta > br.top - GAP) delta = r.bottom - (br.top - GAP);

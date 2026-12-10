@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.33",
+    "date": "2026-12-10",
+    "title": "Your first workout says what it is",
+    "items": [
+      "Starting your very first workout used to scroll the page straight past the workout's name, so you landed on a list of warm-ups with nothing saying what the day was. The name now stays on screen with your first set below it, and a long name no longer runs under the MENU note."
+    ]
+  },
+  {
     "version": "0.32",
     "date": "2026-12-08",
     "title": "Your saved sets, readable",
