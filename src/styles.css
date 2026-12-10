@@ -7619,6 +7619,9 @@ body[data-skin="paper"] .day-bar .name {
   line-height: 1.05;
   color: var(--paper-ink);
   text-shadow: none;
+  /* Stop short of the fixed MENU note (84px wide, 14px from the edge), which
+     sat over the title's first line: "Squat + Bench" read "Squat Bench". */
+  padding-right: 84px;
 }
 body[data-skin="paper"] .day-bar .sub {
   font-family: var(--paper-form);

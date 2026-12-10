@@ -583,6 +583,33 @@ test.describe("personas", () => {
     // The tour used to start 600ms after Let's Go; give it well past that.
     await page.waitForTimeout(1500);
     await expect(page.locator("#tutorialOverlay"), "no tour over the first workout").not.toHaveClass(/active/);
+    // Regression (2026-12-10, director F68): the first workout runs the
+    // session clock, whose pace line pushed the first set a few pixels into
+    // the bar's clearance, so the follow scrolled the day's name off screen
+    // and a newcomer landed on an untitled warm-up list. The MENU note also
+    // sat over the name's first line. Once the page holds still, the name
+    // must be on screen, whole, and clear of the note, and the first set
+    // clear of the bar.
+    let lastY = -1;
+    await expect.poll(async () => {
+      const y = await page.evaluate(() => scrollY);
+      const still = y === lastY; lastY = y; return still;
+    }, { intervals: [150], timeout: 10000 }).toBe(true);
+    const landing = await page.evaluate(() => {
+      const name = document.getElementById("dayName");
+      const nr = name.getBoundingClientRect();
+      const note = document.getElementById("paperMenuBtn").getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(name);
+      const under = [...range.getClientRects()].filter(r => r.width && r.right > note.left && r.left < note.right && r.bottom > note.top && r.top < note.bottom).length;
+      const bar = document.querySelector(".paper-action-bar").getBoundingClientRect();
+      const row = document.querySelector(".paper-set-row.paper-focus-active-set");
+      const rr = row && row.getBoundingClientRect();
+      return { text: name.textContent.trim(), top: Math.round(nr.top), bottom: Math.round(nr.bottom), under, rowClear: rr ? rr.bottom <= bar.top : null };
+    });
+    expect(landing.text, "the first workout has a name").not.toBe("");
+    expect(landing.top, `"${landing.text}" scrolled off the top`).toBeGreaterThanOrEqual(0);
+    expect(landing.under, `"${landing.text}" runs under the MENU note`).toBe(0);
+    expect(landing.rowClear, "the first set sits clear of the bar").toBe(true);
     await page.locator(".paper-action-log").first().tap({ timeout: 15000 });
     await page.waitForFunction(() => Object.values(getDraft().inputs).filter(v => v === "done").length === 1);
     expect(errors, "page errors / console.error").toEqual([]);

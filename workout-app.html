@@ -7832,6 +7832,9 @@ body[data-skin="paper"] .day-bar .name {
   line-height: 1.05;
   color: var(--paper-ink);
   text-shadow: none;
+  /* Stop short of the fixed MENU note (84px wide, 14px from the edge), which
+     sat over the title's first line: "Squat + Bench" read "Squat Bench". */
+  padding-right: 84px;
 }
 body[data-skin="paper"] .day-bar .sub {
   font-family: var(--paper-form);
@@ -11930,6 +11933,14 @@ body[data-skin="paper"] .sheet .paper-menu-sheet button.paper-menu-item:active {
 // === Inlined from src/changelog.json ===
 const CHANGELOG = [
   {
+    "version": "0.33",
+    "date": "2026-12-10",
+    "title": "Your first workout says what it is",
+    "items": [
+      "Starting your very first workout used to scroll the page straight past the workout's name, so you landed on a list of warm-ups with nothing saying what the day was. The name now stays on screen with your first set below it, and a long name no longer runs under the MENU note."
+    ]
+  },
+  {
     "version": "0.32",
     "date": "2026-12-08",
     "title": "Your saved sets, readable",
@@ -14825,7 +14836,7 @@ function switchUser(id) {
 // VERSION
 // ============================================================
 const APP_VERSION = 23;
-const APP_BUILD = "f2ff84ca";
+const APP_BUILD = "7b815bd8";
 const APP_DISPLAY_VERSION = "0." + APP_VERSION;
 
 
@@ -33822,6 +33833,20 @@ function paperFollowActiveRow(row, key) {
   const TOP = 104; // clears the MENU note in the top corner
   const GAP = 12;
   if (top >= 0 && r.bottom <= br.top - GAP) return; // name and set both in view
+  // When the day's title is still on screen (the moment after Start), move
+  // only as far as clears the bar if that keeps the title in view. A
+  // newcomer's first set sat a few pixels under the bar's clearance, so the
+  // jump below put the warm-up at the top with no word of what the day was
+  // (F68). Later in the session the title is long gone and this never fires.
+  const clear = r.bottom - (br.top - GAP);
+  const title = document.getElementById("dayName");
+  const tr = title && title.getBoundingClientRect();
+  if (top >= 0 && tr && tr.height && tr.top >= 0 && tr.top - clear >= 0) {
+    const calm = window.matchMedia
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollBy({ top: clear, behavior: calm ? "auto" : "smooth" });
+    return;
+  }
   let delta = top - TOP;
   // A long set list: keep the set itself clear of the bar first.
   if (r.bottom - delta > br.top - GAP) delta = r.bottom - (br.top - GAP);
