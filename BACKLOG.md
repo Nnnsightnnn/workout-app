@@ -66,7 +66,7 @@ The v21 migration replaced the single-active-slot per-user with `u.programs[]` +
 
 ## Noticed 12/10 — open
 
-- **A timed warm-up has no timer.** Since 12/12 (director F75) a timed set reads in minutes ("1 × 5 min", "5 min") and a bodyweight timed or distance set shows no weight box, but nothing times the set and nothing says whether Log set comes before or after it; the 12/12 blind reads still asked. The rest timer can't stand in: it would read "Resting" during the ride. The review sheet and volume still treat seconds and metres as reps (director F71).
+- **Timed sets: what's left after the 12/12 timer.** The bar times an unloaded timed set (director F75), but a weighted timed set, a one-off workout's timed set and distance sets get no timer, and the review sheet and volume still treat seconds and metres as reps (director F71).
 
 ## Closed
 

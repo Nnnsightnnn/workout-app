@@ -611,23 +611,34 @@ test.describe("personas", () => {
     expect(landing.under, `"${landing.text}" runs under the MENU note`).toBe(0);
     expect(landing.rowClear, "the first set sits clear of the bar").toBe(true);
     // Regression (2026-12-12, director F75): a newcomer's first set, a timed
-    // bike, read "300 s" with "WEIGHT BW" in the bar. A bodyweight timed set
-    // of a minute or more reads in minutes, and the bar asks for no load.
+    // bike, read "300 s" with "WEIGHT BW" in the bar and no way to time it;
+    // three cold reads asked whether Log set starts the ride or records it.
+    // A bodyweight timed set reads in minutes and the bar's cell times it:
+    // a real tap starts the count, and Log set still logs the set.
     const first = await page.evaluate(() => {
       const day = getCurrentDay();
       const a = paperFindDayActiveSet(day);
       const ex = day.blocks[a.bi].exercises[a.exIdx];
       const lib = LIB_BY_ID[ex.exId] || ex;
       const q = s => (document.querySelector(".paper-action-bar " + s) || {}).textContent || "";
-      return { name: ex.name, unloaded: !!(lib.bodyweight && (ex.isTime || ex.isDistance)), secs: ex.isTime ? ex.reps : null,
-               reps: q(".pa-label-reps").trim(), cell: q(".paper-action-weight").replace(/\s+/g, " ").trim() };
+      return { name: ex.name, timed: !!(lib.bodyweight && ex.isTime), secs: ex.isTime ? ex.reps : null,
+               reps: q(".pa-label-reps").trim(), timer: q(".pa-timer-val").trim(), weight: q(".pa-weight-bw").trim() };
     });
-    if (first.unloaded) {
-      expect(first.cell, `${first.name}: the bar's weight cell`).toBe("");
+    if (first.timed) {
+      expect(first.weight, `${first.name}: no weight box`).toBe("");
       if (first.secs >= 60) expect(first.reps, `${first.name}: in minutes`).toMatch(/min$/);
+      expect(first.timer, `${first.name}: the bar's timer`).toMatch(/^start \d+:\d\d$/);
+      const inputs = await page.evaluate(() => JSON.stringify(getDraft().inputs));
+      await page.locator(".paper-action-timer").tap({ timeout: 15000 });
+      await expect(page.locator(".paper-action-timer")).toHaveClass(/is-timing/);
+      await expect(page.locator(".paper-action-timer .pa-timer-val")).not.toHaveText(/start/);
+      expect(await page.evaluate(() => JSON.stringify(getDraft().inputs)), "the timer wrote nothing").toBe(inputs);
     }
     await page.locator(".paper-action-log").first().tap({ timeout: 15000 });
     await page.waitForFunction(() => Object.values(getDraft().inputs).filter(v => v === "done").length === 1);
+    if (first.timed) {
+      await page.waitForFunction(() => !_paperSetTimerForTest(), null, { timeout: 5000 });
+    }
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
