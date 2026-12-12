@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.34",
+    "date": "2026-12-12",
+    "title": "Timed warm-ups you can time",
+    "items": [
+      "A timed warm-up like a 5-minute bike used to read \"300 s\" (and \"1 × 300\" with no unit), and the bar showed a weight box saying \"BW\". It now reads \"5 min\", and where the weight box was there is a timer: tap \"start 5:00\", it counts down and beeps once at the end, then log the set as usual. The timer only keeps time; it never logs anything for you. A row or carry now shows its metres on the \"last:\" line instead of \"1000r\"."
+    ]
+  },
+  {
     "version": "0.33",
     "date": "2026-12-10",
     "title": "Your first workout says what it is",

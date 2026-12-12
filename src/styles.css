@@ -10226,6 +10226,38 @@ body[data-skin="paper"] .paper-action-weight {
   border-bottom: 1.2px dotted var(--paper-ink);
   padding-bottom: 4px;
 }
+/* A timed set's timer sits where the weight would (F75): a quiet cell like
+   Rest, red and a size up while it runs, as a rest does. */
+body[data-skin="paper"] .paper-action-weight.paper-action-timer {
+  border: none;
+  border-bottom: none;
+  background: transparent;
+  color: var(--paper-ink);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  font: inherit;
+}
+body[data-skin="paper"] .paper-action-timer .pa-timer-val {
+  font-family: var(--paper-hand);
+  font-size: 20px;
+  line-height: 26px;
+  color: var(--paper-ink);
+}
+body[data-skin="paper"] .paper-action-timer.is-timing .pa-weight-label,
+body[data-skin="paper"] .paper-action-timer.is-timing .pa-timer-val {
+  color: var(--paper-red);
+}
+body[data-skin="paper"] .paper-action-timer.is-timing .pa-timer-val {
+  font-size: 24px;
+}
+/* A bodyweight timed or distance movement has no load: the weight cell is
+   an empty spacer so Log set keeps its place (F75). No dotted rule, which
+   reads as a field to fill in. */
+body[data-skin="paper"] .paper-action-weight.paper-action-weight-none {
+  border-bottom: none;
+}
 body[data-skin="paper"] .paper-action-edit-label {
   font-size: 9px;
   letter-spacing: 0.16em;

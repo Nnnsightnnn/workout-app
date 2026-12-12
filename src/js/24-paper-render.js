@@ -110,7 +110,9 @@ function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
   // Target spec: try to derive from ex (e.g. "4 × 1-5 @ RPE 8")
   const numSets = ex.sets || 3;
   const rptSpec = (typeof rptSpecText === "function") ? rptSpecText(ex, block, ei) : null;
-  let targetSpec = rptSpec || `${numSets} &times; ${ex.reps || "?"}`;
+  const specAmount = (ex.reps && (ex.isTime || ex.isDistance))
+    ? escapeHtml(paperAmountText(ex, ex.reps)) : (ex.reps || "?");
+  let targetSpec = rptSpec || `${numSets} &times; ${specAmount}`;
   if (ex.tempo && !rptSpec) targetSpec += ` &middot; ${ex.tempo}`;
 
   head.innerHTML = `
@@ -215,9 +217,12 @@ function paperRenderSetsTable(block, ex, bi, ei) {
     if (prevSets.length) {
       const prev = document.createElement("div");
       prev.className = "paper-prev-session";
-      const items = prevSets.map(s =>
-        (s.bodyweight || s.weight === 0) ? `${s.reps}r` : `${s.weight}&times;${s.reps}`
-      ).join(" &middot; ");
+      const timedOrDist = ex.isTime || ex.isDistance;
+      const items = prevSets.map(s => {
+        const amt = timedOrDist ? escapeHtml(paperAmountText(ex, s.reps)) : null;
+        if (s.bodyweight || s.weight === 0) return amt || `${s.reps}r`;
+        return `${s.weight}&times;${amt || s.reps}`;
+      }).join(" &middot; ");
       prev.innerHTML = `<span class="paper-prev-label">last:</span> ${items}`;
       list.appendChild(prev);
     }
@@ -229,7 +234,6 @@ function paperRenderSetsTable(block, ex, bi, ei) {
   }
 
   const numSets = ex.sets || 3;
-  const repsLabel = ex.isTime ? "s" : ex.isDistance ? "m" : "reps";
   const last = (typeof getLastSetsFor === "function") ? getLastSetsFor(ex.exId || ex.name) : [];
   const hasRpt = (typeof rptEffectiveScheme === "function") && !!rptEffectiveScheme(block, ex, ei);
 
@@ -268,7 +272,7 @@ function paperRenderSetsTable(block, ex, bi, ei) {
 
     const ink = paperInkColor();
     const weightDisp = bw ? "" : `${curW} lb`;
-    const repsDisp = `${curR} ${repsLabel}`;
+    const repsDisp = paperAmountText(ex, curR);
     const rpeDisp = lib.noRpe ? "" : String(curP);
 
     // Strikethrough completed values; plain when not done
@@ -986,14 +990,116 @@ function paperPaintRestCells() {
   document.querySelectorAll(".paper-action-rest").forEach(paperPaintRestCell);
 }
 
+// ── How much of a timed or distance movement ───────────────────
+// A 5-minute bike read "1 × 300", "300 s" and "last: 300r"; a 1000 m row
+// read "last: 1000r". Both first-run reads stalled on the bike (F75). Time
+// reads in minutes from a minute up, distance keeps its metre unit, and a
+// rep count is unchanged. Only the words change: the stored number is still
+// seconds, metres or reps.
+function paperAmountText(ex, n) {
+  const v = Number(n);
+  if (ex && ex.isTime && Number.isFinite(v)) {
+    if (v < 60) return `${v} s`;
+    const m = Math.floor(v / 60), s = v % 60;
+    return s ? `${m}:${String(s).padStart(2, "0")} min` : `${m} min`;
+  }
+  if (ex && ex.isDistance) return `${n} m`;
+  if (ex && ex.isTime) return `${n} s`;
+  return `${n} reps`;
+}
+
+// A bodyweight movement done for time or distance has no load to set, so
+// the bar's weight cell said "WEIGHT BW" on a bike. The cell stays as an
+// empty spacer so Log set doesn't move under the thumb between sets.
+// (A "First 5 min" cell was tried here: a cold read took its dotted rule
+// for a field asking to confirm the time, and it still didn't say whether
+// Log set comes before or after the ride.)
+function paperIsUnloadedTimedOrDistance(ex, bw) {
+  return !!(bw && ex && (ex.isTime || ex.isDistance));
+}
+
+// ── Timing a timed set ─────────────────────────────────────────
+// Three cold reads of a newcomer's first set, a 5-minute bike, asked the
+// same thing: does Log set start the five minutes or record them? And they
+// timed the ride on the wall clock (F75). On an unloaded timed set the
+// bar's weight cell is the set's timer: one tap starts it, it counts down
+// in red like a rest, beeps once at zero, and a tap while it runs stops it.
+// It only keeps time. It never logs or changes a set; Log set stays the
+// lead, and logging the set stops its timer without a beep.
+let _paperSetTimer = null; // { bid, ei, si, secs, endsAt, done, intervalId }
+function _paperSetTimerForTest() { return _paperSetTimer; }
+function _paperSetTimerSetIsDone(t) {
+  return typeof getInput === "function" && typeof getDraft === "function" && (!getDraft()
+    || getInput(inputKey(t.bid, t.ei, t.si, "status"), null) === "done");
+}
+function paperStopSetTimer() {
+  const t = _paperSetTimer;
+  if (t && t.intervalId) clearInterval(t.intervalId);
+  _paperSetTimer = null;
+  paperPaintSetTimerCells();
+}
+// One step of the clock: a logged set (or an ended workout) stops it
+// quietly; reaching zero beeps once and leaves it reading "done".
+function paperSetTimerCheck() {
+  const t = _paperSetTimer;
+  if (!t) return;
+  if (_paperSetTimerSetIsDone(t)) { paperStopSetTimer(); return; }
+  if (!t.done && Date.now() >= t.endsAt) {
+    t.done = true;
+    if (t.intervalId) clearInterval(t.intervalId);
+    t.intervalId = null;
+    if (typeof playBeep === "function") playBeep();
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }
+  paperPaintSetTimerCells();
+}
+function paperStartSetTimer(bid, ei, si, secs) {
+  paperStopSetTimer();
+  if (typeof _resumeAudioCtx === "function") _resumeAudioCtx();
+  const t = { bid, ei, si, secs, endsAt: Date.now() + secs * 1000, done: false, intervalId: null };
+  _paperSetTimer = t;
+  t.intervalId = setInterval(paperSetTimerCheck, 250);
+  paperSetTimerCheck();
+}
+function paperPaintSetTimerCell(btn) {
+  const t = _paperSetTimer;
+  const mine = !!(t && btn.dataset.timerKey === inputKey(t.bid, t.ei, t.si, "timer"));
+  const val = btn.querySelector(".pa-timer-val");
+  btn.classList.toggle("is-timing", mine && !t.done);
+  if (!val) return;
+  if (mine && t.done) val.textContent = "done";
+  else if (mine) val.textContent = paperRestClock(Math.ceil((t.endsAt - Date.now()) / 1000));
+  else val.textContent = "start " + paperRestClock(Number(btn.dataset.secs));
+}
+function paperPaintSetTimerCells() {
+  document.querySelectorAll(".paper-action-timer").forEach(paperPaintSetTimerCell);
+}
+function paperBuildSetTimerCell(block, ei, si, secs) {
+  const btn = document.createElement("button");
+  btn.className = "paper-action-weight paper-action-timer";
+  btn.dataset.timerKey = inputKey(block.id, ei, si, "timer");
+  btn.dataset.secs = String(secs);
+  btn.innerHTML = `<span class="pa-weight-label">Timer</span><span class="pa-timer-val"></span>`;
+  paperPaintSetTimerCell(btn);
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const t = _paperSetTimer;
+    const mine = !!(t && btn.dataset.timerKey === inputKey(t.bid, t.ei, t.si, "timer"));
+    if (mine) paperStopSetTimer();
+    else paperStartSetTimer(block.id, ei, si, secs);
+    if (navigator.vibrate) navigator.vibrate(10);
+  });
+  if (typeof paperWirePress === "function") paperWirePress(btn);
+  return btn;
+}
+
 // ── What the bar is logging ────────────────────────────────────
 // The bar used to say only "set 1 of 4": no lift, no reps, while the row it
 // logs was usually off screen. It names both now. `reps` is the number the
 // active row shows, which is what Log set records.
 function paperBarSetLabel(ex, reps, setIdx, totalSets) {
-  const unit = ex.isTime ? "s" : ex.isDistance ? "m" : "reps";
   const repsHtml = (reps != null && reps !== "")
-    ? `<span class="pa-label-reps">${escapeHtml(String(reps))} ${unit}</span>` : "";
+    ? `<span class="pa-label-reps">${escapeHtml(paperAmountText(ex, reps))}</span>` : "";
   return `<span class="pa-label-lift">${escapeHtml(ex.name || "")}</span>${repsHtml}`
     + `<span class="pa-label-target">set ${setIdx + 1} of ${totalSets}</span>`;
 }
@@ -1091,6 +1197,7 @@ function paperBuildActionBar(day, block, activeExIdx, activeSetIdx, allDone, bi)
   // here we only echo "set n of total" so the bar stays informative but quiet.
   const lbl = document.createElement("div");
   lbl.className = "paper-action-edit-label";
+  let barAmount = null; // the amount the active row shows, which Log set records
   if (nextOpenBlock) {
     const nextName = nextOpenBlock.name ? ` &middot; ${escapeHtml(nextOpenBlock.name)}` : "";
     lbl.innerHTML = `<span class="pa-label-target">${escapeHtml(block.letter || "block")} done &middot; next: ${escapeHtml(nextOpenBlock.letter || "")}${nextName}</span>`;
@@ -1105,6 +1212,7 @@ function paperBuildActionBar(day, block, activeExIdx, activeSetIdx, allDone, bi)
     const defR = rptR ? rptR.reps : setRepsDefault(ex, lastSetR);
     const reps = (typeof getInput === "function")
       ? getInput(inputKey(block.id, activeExIdx, activeSetIdx, "r"), defR) : defR;
+    barAmount = reps;
     lbl.classList.add("has-lift");
     lbl.innerHTML = paperBarSetLabel(ex, reps, activeSetIdx, ex.sets || 3);
   }
@@ -1151,7 +1259,10 @@ function paperBuildActionBar(day, block, activeExIdx, activeSetIdx, allDone, bi)
     // WEIGHT stepper (skip for bodyweight)
     const wWrap = document.createElement("div");
     wWrap.className = "paper-action-weight";
-    if (bw) {
+    if (paperIsUnloadedTimedOrDistance(ex, bw)) {
+      wWrap.classList.add("paper-action-weight-none");
+      wWrap.setAttribute("aria-hidden", "true");
+    } else if (bw) {
       wWrap.classList.add("paper-action-weight-bw");
       wWrap.innerHTML = `<div class="pa-weight-label">Weight</div><div class="pa-weight-bw">BW</div>`;
     } else {
@@ -1185,7 +1296,10 @@ function paperBuildActionBar(day, block, activeExIdx, activeSetIdx, allDone, bi)
         paperWirePress(plus);
       }
     }
-    row.appendChild(wWrap);
+    // An unloaded timed set gets its timer in this cell instead.
+    const timerSecs = Number(barAmount);
+    row.appendChild((ex.isTime && paperIsUnloadedTimedOrDistance(ex, bw) && timerSecs > 0)
+      ? paperBuildSetTimerCell(block, activeExIdx, activeSetIdx, timerSecs) : wWrap);
 
     // SWAP button
     const swapBtn = document.createElement("button");

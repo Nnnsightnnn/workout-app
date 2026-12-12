@@ -645,6 +645,95 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     }
   });
 
+  // ---- A timed or distance warm-up says how much, and asks for no weight ----
+  // Until 2026-12-12 a newcomer's first set, a 5-minute Bike Erg, read
+  // "1 × 300", "300 s" and "WEIGHT BW"; a regular's 1000 m row read
+  // "last: 1000r". Both first-run reads stalled there (F75).
+  t("a timed warm-up reads in minutes, a distance keeps its metres, and the bar times it instead of asking for a weight", () => {
+    _focusFixture("TimedWarmup");
+    w.state.workoutView = "chapters";
+    w.mutateDay(d => {
+      d.blocks[0].exercises.unshift(w.mkSets(w.LIB_BY_ID.rower, { sets: 1, reps: 1000, rest: 0 }));
+      d.blocks[0].exercises.unshift(w.mkSets(w.LIB_BY_ID.bikerg, { sets: 1, reps: 300, rest: 0 }));
+    });
+    w.userData().sessions.push({ id: "s-row", dayId: 1, date: new Date(Date.now() - 86400000).toISOString(),
+      sets: [{ exId: "rower", name: "Row", weight: 0, reps: 1000, bodyweight: true, status: "done" }] });
+    w.renderWorkoutScreen();
+    const day = w.getCurrentDay();
+    const a = w.paperFindDayActiveSet(day);
+    eq(day.blocks[a.bi].exercises[a.exIdx].exId, "bikerg", "the bike is the set being logged");
+    const exEl = (ei) => w.document.querySelector(`.paper-chapters-view .paper-block[data-bi="0"] .paper-exercise[data-ei="${ei}"]`);
+    const txt = (el, sel) => ((el && el.querySelector(sel) || {}).textContent || "").replace(/\s+/g, " ").trim();
+    eq(txt(exEl(0), ".paper-ex-target"), "1 × 5 min", "the bike's spec");
+    eq(txt(exEl(0), ".paper-set-reps"), "5 min", "the bike's row");
+    eq(_barLabel(".paper-chapters-view").reps, "5 min", "the bar's amount");
+    const bar = w.document.querySelector(".paper-chapters-view .paper-action-bar");
+    const cell = (b) => {
+      const c = b.querySelector(".paper-action-weight");
+      if (!c) return "none";
+      if (c.classList.contains("paper-action-weight-none") && !c.textContent.trim()) return "spacer";
+      return [...c.children].map(e => e.textContent.trim()).join(" ");
+    };
+    eq(txt(exEl(1), ".paper-ex-target"), "1 × 1000 m", "the row's spec");
+    eq(txt(exEl(1), ".paper-prev-session"), "last: 1000 m", "the row's last time");
+    eq(cell(bar), "Timer start 5:00", "the bar offers a timer for the bike (was WEIGHT BW)");
+
+    // The timer keeps time and nothing else: no input is written, it beeps
+    // once at zero, and logging the set stops it quietly.
+    const inputsBefore = JSON.stringify(w.getDraft().inputs);
+    let beeps = 0;
+    const realBeep = w.playBeep;
+    w.playBeep = () => { beeps++; };
+    try {
+      bar.querySelector(".paper-action-timer").click();
+      const tcell = () => w.document.querySelector(".paper-chapters-view .paper-action-timer");
+      assert(tcell().classList.contains("is-timing"), "a tap starts the timer");
+      assert(/^(5:00|4:5\d)$/.test(tcell().querySelector(".pa-timer-val").textContent), "it counts down from 5:00, got " + tcell().textContent);
+      eq(JSON.stringify(w.getDraft().inputs), inputsBefore, "starting the timer wrote nothing to the draft");
+      w._paperSetTimerForTest().endsAt = Date.now() - 1;
+      w.paperSetTimerCheck();
+      w.paperSetTimerCheck();
+      eq(beeps, 1, "one beep at zero");
+      eq(tcell().querySelector(".pa-timer-val").textContent, "done", "the cell says done at zero");
+      eq(JSON.stringify(w.getDraft().inputs), inputsBefore, "reaching zero logged nothing");
+      tcell().click();
+      assert(!w._paperSetTimerForTest(), "a tap on a finished timer clears it");
+      tcell().click();
+      assert(w._paperSetTimerForTest(), "started again");
+      w.saveInput(w.inputKey(day.blocks[a.bi].id, a.exIdx, a.setIdx, "status"), "done");
+      w._paperSetTimerForTest().endsAt = Date.now() - 1;
+      w.paperSetTimerCheck();
+      assert(!w._paperSetTimerForTest(), "logging the set stops its timer");
+      eq(beeps, 1, "no beep after the set is logged");
+    } finally {
+      w.playBeep = realBeep;
+      w.paperStopSetTimer();
+    }
+    w.renderWorkoutScreen();
+    const rowBar = w.document.querySelector(".paper-chapters-view .paper-action-bar");
+    eq(_barLabel(".paper-chapters-view").lift, "Row", "after the bike, the row");
+    eq(cell(rowBar), "spacer", "no weight box and no timer for a distance");
+    assert(rowBar.querySelector(".paper-action-swap"), "Swap stays");
+
+    // A lift with a load keeps its stepper; a short hold stays in seconds.
+    eq(w.paperAmountText({ isTime: true }, 45), "45 s", "under a minute");
+    eq(w.paperAmountText({ isTime: true }, 90), "1:30 min", "a minute and a half");
+    eq(w.paperAmountText({}, 8), "8 reps", "a rep count");
+    const prev = w.state.adhocInputs;
+    try {
+      w.state.adhocInputs = {};
+      const squat = w.mkSets(w.LIB_BY_ID.backsquat, { sets: 2, reps: 5, rest: 90 });
+      const bike = w.mkSets(w.LIB_BY_ID.bikerg, { sets: 1, reps: 300, rest: 0 });
+      const sday = { blocks: [{ exercises: [bike, squat] }] };
+      eq(cell(w._paperBuildAdhocActionBar(sday, sday.blocks[0], 0, 0, false, 0)),
+        "spacer", "one-off bar on a bike");
+      assert(w._paperBuildAdhocActionBar(sday, sday.blocks[0], 1, 0, false, 0).querySelector(".pa-weight-plus"),
+        "a loaded lift keeps its weight stepper");
+    } finally {
+      w.state.adhocInputs = prev;
+    }
+  });
+
   // ---- Rest: the countdown is on screen, and a 0s rest can't cancel the next ----
   // Until 2026-11-15 the only countdown lived in the header pill, which the
   // paper skin hides, so the bar's "Rest 2:30" sat still through every rest.
