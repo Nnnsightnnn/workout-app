@@ -66,7 +66,7 @@ The v21 migration replaced the single-active-slot per-user with `u.programs[]` +
 
 ## Noticed 12/10 — open
 
-- **A timed warm-up has no timer and asks for a weight.** A newcomer's first set is Bike Erg "1 × 300" then "300 s" (no unit in the spec, seconds rather than minutes), the bar offers "WEIGHT BW" for a bike, and Log set is the only action, so nothing says whether to tap it before or after riding. The 12/10 blind read of a first run stalled here ("I'd either tap LOG SET straight away and skip the ride, or stand on the bike checking my own clock"). Returning lifters see "LAST: 300r". Director F14 and F27.
+- **A timed warm-up has no timer.** Since 12/12 (director F75) a timed set reads in minutes ("1 × 5 min", "5 min") and a bodyweight timed or distance set shows no weight box, but nothing times the set and nothing says whether Log set comes before or after it; the 12/12 blind reads still asked. The rest timer can't stand in: it would read "Resting" during the ride. The review sheet and volume still treat seconds and metres as reps (director F71).
 
 ## Closed
 

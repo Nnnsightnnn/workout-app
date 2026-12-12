@@ -610,6 +610,22 @@ test.describe("personas", () => {
     expect(landing.top, `"${landing.text}" scrolled off the top`).toBeGreaterThanOrEqual(0);
     expect(landing.under, `"${landing.text}" runs under the MENU note`).toBe(0);
     expect(landing.rowClear, "the first set sits clear of the bar").toBe(true);
+    // Regression (2026-12-12, director F75): a newcomer's first set, a timed
+    // bike, read "300 s" with "WEIGHT BW" in the bar. A bodyweight timed set
+    // of a minute or more reads in minutes, and the bar asks for no load.
+    const first = await page.evaluate(() => {
+      const day = getCurrentDay();
+      const a = paperFindDayActiveSet(day);
+      const ex = day.blocks[a.bi].exercises[a.exIdx];
+      const lib = LIB_BY_ID[ex.exId] || ex;
+      const q = s => (document.querySelector(".paper-action-bar " + s) || {}).textContent || "";
+      return { name: ex.name, unloaded: !!(lib.bodyweight && (ex.isTime || ex.isDistance)), secs: ex.isTime ? ex.reps : null,
+               reps: q(".pa-label-reps").trim(), cell: q(".paper-action-weight").replace(/\s+/g, " ").trim() };
+    });
+    if (first.unloaded) {
+      expect(first.cell, `${first.name}: the bar's weight cell`).toBe("");
+      if (first.secs >= 60) expect(first.reps, `${first.name}: in minutes`).toMatch(/min$/);
+    }
     await page.locator(".paper-action-log").first().tap({ timeout: 15000 });
     await page.waitForFunction(() => Object.values(getDraft().inputs).filter(v => v === "done").length === 1);
     expect(errors, "page errors / console.error").toEqual([]);

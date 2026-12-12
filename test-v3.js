@@ -645,6 +645,56 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     }
   });
 
+  // ---- A timed or distance warm-up says how much, and asks for no weight ----
+  // Until 2026-12-12 a newcomer's first set, a 5-minute Bike Erg, read
+  // "1 × 300", "300 s" and "WEIGHT BW"; a regular's 1000 m row read
+  // "last: 1000r". Both first-run reads stalled there (F75).
+  t("a timed warm-up reads in minutes, a distance keeps its metres, and no weight cell asks for a load", () => {
+    _focusFixture("TimedWarmup");
+    w.state.workoutView = "chapters";
+    w.mutateDay(d => {
+      d.blocks[0].exercises.unshift(w.mkSets(w.LIB_BY_ID.rower, { sets: 1, reps: 1000, rest: 0 }));
+      d.blocks[0].exercises.unshift(w.mkSets(w.LIB_BY_ID.bikerg, { sets: 1, reps: 300, rest: 0 }));
+    });
+    w.userData().sessions.push({ id: "s-row", dayId: 1, date: new Date(Date.now() - 86400000).toISOString(),
+      sets: [{ exId: "rower", name: "Row", weight: 0, reps: 1000, bodyweight: true, status: "done" }] });
+    w.renderWorkoutScreen();
+    const day = w.getCurrentDay();
+    const a = w.paperFindDayActiveSet(day);
+    eq(day.blocks[a.bi].exercises[a.exIdx].exId, "bikerg", "the bike is the set being logged");
+    const exEl = (ei) => w.document.querySelector(`.paper-chapters-view .paper-block[data-bi="0"] .paper-exercise[data-ei="${ei}"]`);
+    const txt = (el, sel) => ((el && el.querySelector(sel) || {}).textContent || "").replace(/\s+/g, " ").trim();
+    eq(txt(exEl(0), ".paper-ex-target"), "1 × 5 min", "the bike's spec");
+    eq(txt(exEl(0), ".paper-set-reps"), "5 min", "the bike's row");
+    eq(_barLabel(".paper-chapters-view").reps, "5 min", "the bar's amount");
+    const bar = w.document.querySelector(".paper-chapters-view .paper-action-bar");
+    const cell = (b) => {
+      const c = b.querySelector(".paper-action-weight");
+      return c ? (c.classList.contains("paper-action-weight-none") && !c.textContent.trim() ? "spacer" : c.textContent.replace(/\s+/g, " ").trim()) : "none";
+    };
+    eq(cell(bar), "spacer", "the bar's weight cell on a bike (was WEIGHT BW)");
+    eq(txt(exEl(1), ".paper-ex-target"), "1 × 1000 m", "the row's spec");
+    eq(txt(exEl(1), ".paper-prev-session"), "last: 1000 m", "the row's last time");
+
+    // A lift with a load keeps its stepper; a short hold stays in seconds.
+    eq(w.paperAmountText({ isTime: true }, 45), "45 s", "under a minute");
+    eq(w.paperAmountText({ isTime: true }, 90), "1:30 min", "a minute and a half");
+    eq(w.paperAmountText({}, 8), "8 reps", "a rep count");
+    const prev = w.state.adhocInputs;
+    try {
+      w.state.adhocInputs = {};
+      const squat = w.mkSets(w.LIB_BY_ID.backsquat, { sets: 2, reps: 5, rest: 90 });
+      const bike = w.mkSets(w.LIB_BY_ID.bikerg, { sets: 1, reps: 300, rest: 0 });
+      const sday = { blocks: [{ exercises: [bike, squat] }] };
+      eq(cell(w._paperBuildAdhocActionBar(sday, sday.blocks[0], 0, 0, false, 0)),
+        "spacer", "one-off bar on a bike");
+      assert(w._paperBuildAdhocActionBar(sday, sday.blocks[0], 1, 0, false, 0).querySelector(".pa-weight-plus"),
+        "a loaded lift keeps its weight stepper");
+    } finally {
+      w.state.adhocInputs = prev;
+    }
+  });
+
   // ---- Rest: the countdown is on screen, and a 0s rest can't cancel the next ----
   // Until 2026-11-15 the only countdown lived in the header pill, which the
   // paper skin hides, so the bar's "Rest 2:30" sat still through every rest.

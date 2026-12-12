@@ -365,7 +365,11 @@ function _paperBuildAdhocActionBar(day, block, activeExIdx, activeSetIdx, allDon
     // WEIGHT stepper (skip for bodyweight)
     const wWrap = document.createElement("div");
     wWrap.className = "paper-action-weight";
-    if (bw) {
+    if (paperIsUnloadedTimedOrDistance(ex, bw)) {
+      // Same as the program bar: no "WEIGHT BW" on a bike (F75).
+      wWrap.classList.add("paper-action-weight-none");
+      wWrap.setAttribute("aria-hidden", "true");
+    } else if (bw) {
       wWrap.classList.add("paper-action-weight-bw");
       wWrap.innerHTML = `<div class="pa-weight-label">Weight</div><div class="pa-weight-bw">BW</div>`;
     } else {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.34",
+    "date": "2026-12-12",
+    "title": "Timed warm-ups in minutes",
+    "items": [
+      "A timed warm-up like a 5-minute bike used to read \"300 s\" (and \"1 × 300\" with no unit at all), and the bar asked for a weight with \"BW\". It now reads \"5 min\" everywhere it's shown, a row or carry shows its metres on the \"last:\" line instead of \"1000r\", and the bar no longer shows a weight box for a movement you don't load. What gets saved is unchanged."
+    ]
+  },
+  {
     "version": "0.33",
     "date": "2026-12-10",
     "title": "Your first workout says what it is",
