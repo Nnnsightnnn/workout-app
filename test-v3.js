@@ -734,6 +734,57 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     }
   });
 
+  // ---- A warm-up move the lifter has never done says how to do it ----
+  // Until 2026-12-13 a newcomer's warm-up showed "Knee-to-Wall Ankle Mob" and
+  // "Fire Hydrant" with nothing on how to do them; the only how-to was a video
+  // two taps deep in the ⋯ menu, among editing controls. The cold read asked
+  // "What's a knee-to-wall ankle mob, and is it 5 each leg?" (F77).
+  t("a warm-up move never logged shows one how-to line, says each side from the library, and goes once logged", () => {
+    const warm = w.LIBRARY.filter(e => e.cat === "Warmup");
+    const noCue = warm.filter(e => !e.cue).map(e => e.id);
+    eq(noCue.join(","), "", "every warm-up move has a written cue");
+    const withNumber = w.LIBRARY.filter(e => e.cue && /\d/.test(e.cue)).map(e => e.id);
+    eq(withNumber.join(","), "", "no cue carries a number");
+    const saysSide = w.LIBRARY.filter(e => e.cue && /each side/i.test(e.cue)).map(e => e.id);
+    eq(saysSide.join(","), "", "each side comes from perSide, not the cue text");
+
+    _focusFixture("HowTo");
+    w.state.workoutView = "chapters";
+    w.mutateDay(d => {
+      d.blocks[0].exercises.unshift(w.mkSets(w.LIB_BY_ID.armcircle, { sets: 2, reps: 10, rest: 0 }));
+      d.blocks[0].exercises.unshift(w.mkSets(w.LIB_BY_ID.kneetowall, { sets: 2, reps: 5, rest: 0 }));
+    });
+    const programBefore = JSON.stringify(w.userData().program || w.activeProgramOf(w.userData()));
+    w.renderWorkoutScreen();
+    const day = w.getCurrentDay();
+    const exEl = (root, ei) => w.document.querySelector(`${root} .paper-block[data-bi="0"] .paper-exercise[data-ei="${ei}"]`);
+    const howto = (el) => ((el && el.querySelector(".paper-ex-howto") || {}).textContent || "").replace(/\s+/g, " ").trim();
+    const knee = howto(exEl(".paper-chapters-view", 0));
+    assert(/^how /i.test(knee) && /heel stays down/.test(knee), "the ankle mob says how, got: " + knee);
+    assert(/each side\.$/.test(knee), "a per-side move says each side, got: " + knee);
+    const arms = howto(exEl(".paper-chapters-view", 1));
+    assert(/circles/.test(arms) && !/each side/.test(arms), "arm circles say how, not per side, got: " + arms);
+    const noLib = day.blocks.flatMap(b => b.exercises).filter(e => !(w.LIB_BY_ID[e.exId] || {}).cue).length;
+    eq(w.document.querySelectorAll(".paper-chapters-view .paper-ex-howto").length,
+       day.blocks.flatMap(b => b.exercises).length - noLib, "a line for each move with a cue, none for the rest");
+    eq(JSON.stringify(w.userData().program || w.activeProgramOf(w.userData())), programBefore, "the cue is read from the library, never written to the program");
+
+    // Focus view shows the same line for the block in view.
+    w.state.workoutView = "focus";
+    w.state.focusExIdx = 0;
+    w.renderWorkoutScreen();
+    assert([...w.document.querySelectorAll(".paper-focus-view .paper-ex-howto")].some(l => /heel stays down/.test(l.textContent)),
+      "focus view says how too");
+
+    // Once the lifter has a logged set of a move, its line is gone for good.
+    w.userData().sessions.push({ id: "s-knee", dayId: 1, date: new Date(Date.now() - 86400000).toISOString(),
+      sets: [{ exId: "kneetowall", name: "Knee-to-Wall Ankle Mob", weight: 0, reps: 5, bodyweight: true, status: "done" }] });
+    w.state.workoutView = "chapters";
+    w.renderWorkoutScreen();
+    eq(howto(exEl(".paper-chapters-view", 0)), "", "no line once the move is in the log");
+    assert(/circles/.test(howto(exEl(".paper-chapters-view", 1))), "a move still never logged keeps its line");
+  });
+
   // ---- Rest: the countdown is on screen, and a 0s rest can't cancel the next ----
   // Until 2026-11-15 the only countdown lived in the header pill, which the
   // paper skin hides, so the bar's "Rest 2:30" sat still through every rest.

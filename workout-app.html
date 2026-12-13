@@ -8015,6 +8015,24 @@ body[data-skin="paper"] .paper-ex-note-wrap {
   padding-left: 22px;
   margin: 2px 0 4px;
 }
+/* How-to line (F77): a move's written cue, shown until the lifter has
+   logged it once. Content in the hand, a typewriter label, no box. */
+body[data-skin="paper"] .paper-ex-howto {
+  padding-left: 22px;
+  margin: 0 0 4px;
+  font-family: var(--paper-hand);
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--paper-ink-soft);
+}
+body[data-skin="paper"] .paper-ex-howto-label {
+  font-family: var(--paper-form);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--paper-ink-soft);
+  margin-right: 4px;
+}
 
 /* SET LIST — indented under the exercise heading */
 body[data-skin="paper"] .paper-set-list {
@@ -11965,6 +11983,14 @@ body[data-skin="paper"] .sheet .paper-menu-sheet button.paper-menu-item:active {
 // === Inlined from src/changelog.json ===
 const CHANGELOG = [
   {
+    "version": "0.35",
+    "date": "2026-12-13",
+    "title": "Warm-up moves say how",
+    "items": [
+      "A warm-up move you have never done, like a knee-to-wall ankle mob or a fire hydrant, now has one line under its name saying how to do it, and \"each side\" when the reps are per side. Once you have logged the move, the line goes away. The video is still under the ⋯ beside each move."
+    ]
+  },
+  {
     "version": "0.34",
     "date": "2026-12-12",
     "title": "Timed warm-ups you can time",
@@ -12243,24 +12269,24 @@ const LIBRARY = [
   { id:"sledpush", name:"Sled Push", muscles:["quads","glutes","core"], setContribution:{quads:1.0,glutes:0.5,core:0.25}, cat:"Carry", defaultRest:90, defaultSets:4, defaultReps:1, isDistance:true, defaultWeight:90, demoUrl:"https://www.youtube.com/watch?v=_EZcK45OucE", equipment:["sled"] },
   // Conditioning
   { id:"assaultbike", name:"Assault Bike", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Conditioning", defaultRest:40, defaultSets:6, defaultReps:20, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=RPY7HTGfOiU", equipment:["bike"] },
-  { id:"rower", name:"Row", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:60, defaultSets:3, defaultReps:250, isDistance:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=zQ82RYIFLN8", equipment:["rower"] },
+  { id:"rower", name:"Row", cue:"Easy strokes: push with the legs first, then lean back and pull the handle to your ribs.", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:60, defaultSets:3, defaultReps:250, isDistance:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=zQ82RYIFLN8", equipment:["rower"] },
   { id:"boxjump", name:"Box Jump", muscles:["quads","glutes"], setContribution:{quads:1.0,glutes:0.5}, patterns:["conditioning"], cat:"Conditioning", defaultRest:60, defaultSets:4, defaultReps:8, bodyweight:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=52r_Ul5k03g", equipment:["box","bodyweight"] },
   { id:"wallball", name:"Wall Ball", muscles:["quads","front delts","core"], setContribution:{quads:1.0,"front delts":0.5,core:0.25}, patterns:["conditioning"], cat:"Conditioning", defaultRest:60, defaultSets:3, defaultReps:15, defaultWeight:20, demoUrl:"https://www.youtube.com/watch?v=fpUD0mcFp_0", equipment:["medball"] },
   { id:"burpee", name:"Burpee", muscles:["chest","quads","core"], setContribution:{chest:0.5,quads:0.5,core:0.5}, patterns:["conditioning","full_body"], cat:"Conditioning", defaultRest:60, defaultSets:3, defaultReps:10, bodyweight:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=dZgVxmf6jkA", equipment:["bodyweight"] },
   { id:"echobike", name:"Echo Bike", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Conditioning", defaultRest:40, defaultSets:6, defaultReps:20, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=RPY7HTGfOiU", equipment:["bike"] },
   // Warmup / Mobility
-  { id:"skierg", name:"Ski Erg", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=14Rs6KJOTaY", equipment:["ski_erg"] },
-  { id:"bikerg", name:"Bike Erg", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=I2hfp443cwI", equipment:["bike"] },
-  { id:"stairmaster", name:"Stairmaster", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=LM9lgFK4mkk", equipment:["stairmaster"] },
-  { id:"treadmill", name:"Treadmill", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:400, isDistance:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=E7sgqy7r6yc", equipment:["treadmill"] },
-  { id:"bandpullapart", name:"Band Pull-Apart", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:3, defaultReps:15, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=t1k2IV9CRsU", equipment:["bands"] },
-  { id:"cossacksquat", name:"Cossack Squat", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=tpczTeSkHz0", equipment:["bodyweight"] },
-  { id:"inchworm", name:"Inchworm", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:6, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=ZY2ji_Ho0dA", equipment:["bodyweight"] },
-  { id:"wgs", name:"World's Greatest Stretch", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:5, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=-CiWQ2IvY34", equipment:["bodyweight"] },
-  { id:"hipswitch", name:"90/90 Hip Switch", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=F5owFeKgpoc", equipment:["bodyweight"] },
-  { id:"scappushup", name:"Scap Push-Up", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=fLAf2YG4flw", equipment:["bodyweight"] },
-  { id:"thoracicrot", name:"Thoracic Rotation", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=h54us18qc20", equipment:["bodyweight"] },
-  { id:"spiderman", name:"Spiderman Lunge", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:5, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=NCCyBaxKJeA", equipment:["bodyweight"] },
+  { id:"skierg", name:"Ski Erg", cue:"Easy pace: arms overhead, pull the handles down past your hips as you hinge forward.", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=14Rs6KJOTaY", equipment:["ski_erg"] },
+  { id:"bikerg", name:"Bike Erg", cue:"Easy steady pedalling, enough to get warm and breathing a little harder.", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=I2hfp443cwI", equipment:["bike"] },
+  { id:"stairmaster", name:"Stairmaster", cue:"Easy steady steps, hands light on the rails.", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=LM9lgFK4mkk", equipment:["stairmaster"] },
+  { id:"treadmill", name:"Treadmill", cue:"Easy walk or jog, a pace you could talk at.", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:400, isDistance:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=E7sgqy7r6yc", equipment:["treadmill"] },
+  { id:"bandpullapart", name:"Band Pull-Apart", cue:"Band at shoulder height, arms straight, pull it apart until it touches your chest.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:3, defaultReps:15, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=t1k2IV9CRsU", equipment:["bands"] },
+  { id:"cossacksquat", name:"Cossack Squat", cue:"Wide stance, sit down into one hip with the other leg straight, heel down.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=tpczTeSkHz0", equipment:["bodyweight"] },
+  { id:"inchworm", name:"Inchworm", cue:"From standing, walk your hands out to a push-up position, then walk your feet up to your hands.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:6, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=ZY2ji_Ho0dA", equipment:["bodyweight"] },
+  { id:"wgs", name:"World's Greatest Stretch", cue:"Long lunge, hand down inside the front foot, then rotate that arm up to the ceiling.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:5, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=-CiWQ2IvY34", equipment:["bodyweight"] },
+  { id:"hipswitch", name:"90/90 Hip Switch", cue:"Sit with both knees bent to one side, then swing both knees over to the other side.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=F5owFeKgpoc", equipment:["bodyweight"] },
+  { id:"scappushup", name:"Scap Push-Up", cue:"Push-up position, arms straight: let your chest sink between the shoulders, then push it back up.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=fLAf2YG4flw", equipment:["bodyweight"] },
+  { id:"thoracicrot", name:"Thoracic Rotation", cue:"On hands and knees, hand behind your head, rotate that elbow up toward the ceiling.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=h54us18qc20", equipment:["bodyweight"] },
+  { id:"spiderman", name:"Spiderman Lunge", cue:"Long lunge with the hands down, front foot outside the hand, sink the hips.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:5, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=NCCyBaxKJeA", equipment:["bodyweight"] },
   // Cooldown / Stretching
   { id:"hipflexorstretch", name:"Hip Flexor Stretch", muscles:[], setContribution:{}, cat:"Cooldown", defaultRest:0, defaultSets:1, defaultReps:45, bodyweight:true, isTime:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=Q4Ko275cluo", equipment:["bodyweight"] },
   { id:"hamstringstretch", name:"Hamstring Stretch", muscles:[], setContribution:{}, cat:"Cooldown", defaultRest:0, defaultSets:1, defaultReps:45, bodyweight:true, isTime:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=dxYy8mZH1qs", equipment:["bodyweight"] },
@@ -12367,33 +12393,33 @@ const LIBRARY = [
   // ============================================================
   // EXPANSION: Warmup / Mobility
   // ============================================================
-  { id:"firehydrant", name:"Fire Hydrant", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=12whZWUANRY", equipment:["bodyweight"] },
-  { id:"legswingfwd", name:"Leg Swing (Front-Back)", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:10, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=JJcv4kzTq2I", equipment:["bodyweight"] },
-  { id:"legswingside", name:"Leg Swing (Side-to-Side)", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:10, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=MWJ36dnb0AM", equipment:["bodyweight"] },
-  { id:"armcircle", name:"Arm Circle", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=mwDgFY86zck", equipment:["bodyweight"] },
-  { id:"anklecircle", name:"Ankle Circle", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:10, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=RI4BJd1oKCI", equipment:["bodyweight"] },
-  { id:"shoulderpassthru", name:"Shoulder Pass-Through", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=l5mCHgf8nwQ", equipment:["bodyweight"] },
-  { id:"torsotwist", name:"Standing Torso Twist", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=haWuH3LRFI4", equipment:["bodyweight"] },
-  { id:"birddog", name:"Bird Dog", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=UXvrNitcy4w", equipment:["bodyweight"] },
-  { id:"wallslide", name:"Wall Slide", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=9ZBOvVO9JFs", equipment:["bodyweight"] },
-  { id:"squattostand", name:"Squat-to-Stand", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=gr1WQvbdkAA", equipment:["bodyweight"] },
-  { id:"quadhipcircle", name:"Quadruped Hip Circle", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=Pe3ICKEy9sk", equipment:["bodyweight"] },
-  { id:"sidewindmill", name:"Side-Lying Windmill", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=9E5BaCFC3LE", equipment:["bodyweight"] },
-  { id:"pronetrap", name:"Prone Y-T-W Raise", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=ZpZEQ2JCXyc", equipment:["bodyweight"] },
-  { id:"laterallunge", name:"Lateral Lunge", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=gwWv7aPcD88", equipment:["bodyweight"] },
-  { id:"highknee", name:"High Knees", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:30, bodyweight:true, isTime:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=D0GwAezTvtg", equipment:["bodyweight"] },
-  { id:"buttkick", name:"Butt Kicks", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:30, bodyweight:true, isTime:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=HqKgfMglmtw", equipment:["bodyweight"] },
-  { id:"kneetowall", name:"Knee-to-Wall Ankle Mob", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=u3NbKOXl75k", equipment:["bodyweight"] },
-  { id:"bootstrapper", name:"Bootstrapper", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=yhAUCGZnv3s", equipment:["bodyweight"] },
-  { id:"openbook", name:"Open Book Stretch", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=peeW19ofFUg", equipment:["bodyweight"] },
-  { id:"glutebridgemarch", name:"Glute Bridge March", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=M8LAwv4Od2I", equipment:["bodyweight"] },
+  { id:"firehydrant", name:"Fire Hydrant", cue:"On hands and knees, lift one bent knee out to the side, keeping the hips level.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=12whZWUANRY", equipment:["bodyweight"] },
+  { id:"legswingfwd", name:"Leg Swing (Front-Back)", cue:"Hold a wall, swing one straight leg forward and back, growing the swing.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:10, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=JJcv4kzTq2I", equipment:["bodyweight"] },
+  { id:"legswingside", name:"Leg Swing (Side-to-Side)", cue:"Face a wall, swing one leg across your body and out to the side.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:10, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=MWJ36dnb0AM", equipment:["bodyweight"] },
+  { id:"armcircle", name:"Arm Circle", cue:"Arms straight out to the sides: small circles growing larger, then reverse.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=mwDgFY86zck", equipment:["bodyweight"] },
+  { id:"anklecircle", name:"Ankle Circle", cue:"Lift one foot and draw slow circles with the toes, both directions.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:10, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=RI4BJd1oKCI", equipment:["bodyweight"] },
+  { id:"shoulderpassthru", name:"Shoulder Pass-Through", cue:"Hold a band or broomstick wide, arms straight, take it overhead to behind you and back.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=l5mCHgf8nwQ", equipment:["bodyweight"] },
+  { id:"torsotwist", name:"Standing Torso Twist", cue:"Stand tall, arms loose, turn your shoulders side to side and let the arms swing.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=haWuH3LRFI4", equipment:["bodyweight"] },
+  { id:"birddog", name:"Bird Dog", cue:"On hands and knees, reach one arm forward and the opposite leg back, back flat.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=UXvrNitcy4w", equipment:["bodyweight"] },
+  { id:"wallslide", name:"Wall Slide", cue:"Back and arms against a wall, slide the arms up overhead and back down, keeping contact.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=9ZBOvVO9JFs", equipment:["bodyweight"] },
+  { id:"squattostand", name:"Squat-to-Stand", cue:"Hold your toes, sit the hips down into a deep squat, then straighten the legs.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=gr1WQvbdkAA", equipment:["bodyweight"] },
+  { id:"quadhipcircle", name:"Quadruped Hip Circle", cue:"On hands and knees, draw a big circle with one bent knee.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=Pe3ICKEy9sk", equipment:["bodyweight"] },
+  { id:"sidewindmill", name:"Side-Lying Windmill", cue:"Lie on your side, knees bent, sweep the top arm overhead and around in a big circle.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=9E5BaCFC3LE", equipment:["bodyweight"] },
+  { id:"pronetrap", name:"Prone Y-T-W Raise", cue:"Lie face down, lift straight arms into a Y, then a T, then a W, thumbs up.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=ZpZEQ2JCXyc", equipment:["bodyweight"] },
+  { id:"laterallunge", name:"Lateral Lunge", cue:"Step wide to one side and sit back into that hip, the other leg straight.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=gwWv7aPcD88", equipment:["bodyweight"] },
+  { id:"highknee", name:"High Knees", cue:"Run in place, driving the knees up to hip height.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:30, bodyweight:true, isTime:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=D0GwAezTvtg", equipment:["bodyweight"] },
+  { id:"buttkick", name:"Butt Kicks", cue:"Run in place, bringing the heels up toward your glutes.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:30, bodyweight:true, isTime:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=HqKgfMglmtw", equipment:["bodyweight"] },
+  { id:"kneetowall", name:"Knee-to-Wall Ankle Mob", cue:"Foot a short way from a wall, push the knee forward to touch it, heel stays down.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=u3NbKOXl75k", equipment:["bodyweight"] },
+  { id:"bootstrapper", name:"Bootstrapper", cue:"Hold your toes in a deep squat, then lift the hips to straighten the legs and back down.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=yhAUCGZnv3s", equipment:["bodyweight"] },
+  { id:"openbook", name:"Open Book Stretch", cue:"Lie on your side, knees bent, open the top arm across to the other side and follow it with your eyes.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:8, bodyweight:true, noRpe:true, perSide:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=peeW19ofFUg", equipment:["bodyweight"] },
+  { id:"glutebridgemarch", name:"Glute Bridge March", cue:"Hips up in a bridge, then lift one foot at a time without letting the hips drop.", muscles:[], setContribution:{}, cat:"Warmup", defaultRest:0, defaultSets:2, defaultReps:10, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=M8LAwv4Od2I", equipment:["bodyweight"] },
   // ============================================================
   // EXPANSION: Warmup Cardio
   // ============================================================
-  { id:"jumprope", name:"Jump Rope", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=FJmRQ5iTXKE", equipment:[] },
-  { id:"elliptical", name:"Elliptical", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=RakIFxUmSpA", equipment:["machine"] },
-  { id:"versaclimber", name:"VersaClimber", muscles:[], setContribution:{}, patterns:["conditioning","full_body"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=7NwbzrU4Kvg", equipment:["machine"] },
-  { id:"jogplace", name:"Jog in Place", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=naoA8YKiYZM", equipment:["bodyweight"] },
+  { id:"jumprope", name:"Jump Rope", cue:"Small easy hops on the balls of the feet, turning the rope from the wrists.", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=FJmRQ5iTXKE", equipment:[] },
+  { id:"elliptical", name:"Elliptical", cue:"Easy steady pace, a pace you could talk at.", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=RakIFxUmSpA", equipment:["machine"] },
+  { id:"versaclimber", name:"VersaClimber", cue:"Easy steady climbing, opposite arm and leg together.", muscles:[], setContribution:{}, patterns:["conditioning","full_body"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=7NwbzrU4Kvg", equipment:["machine"] },
+  { id:"jogplace", name:"Jog in Place", cue:"Easy jog in place, light on your feet.", muscles:[], setContribution:{}, patterns:["conditioning"], cat:"Warmup", defaultRest:0, defaultSets:1, defaultReps:60, isTime:true, bodyweight:true, noRpe:true, defaultWeight:0, demoUrl:"https://www.youtube.com/watch?v=naoA8YKiYZM", equipment:["bodyweight"] },
   // ============================================================
   // EXPANSION: Squat
   // ============================================================
@@ -14876,7 +14902,7 @@ function switchUser(id) {
 // VERSION
 // ============================================================
 const APP_VERSION = 23;
-const APP_BUILD = "80018635";
+const APP_BUILD = "7fdad7ee";
 const APP_DISPLAY_VERSION = "0." + APP_VERSION;
 
 
@@ -32941,6 +32967,32 @@ function paperRenderBlock(day, block, bi) {
   return wrap;
 }
 
+// ============================================================
+// HOW-TO LINE (director F77, 2026-12-13)
+// ------------------------------------------------------------
+// A newcomer's warm-up is full of names they have never heard
+// ("Knee-to-Wall Ankle Mob", "Fire Hydrant"). The only how-to was a
+// video link two taps deep in the exercise menu, among the editing
+// controls. A move whose library entry carries a written cue shows it
+// under its name until the lifter has a logged set of it, read from
+// their own history; after that the line is gone for good. "each side"
+// comes from the library's perSide flag, so "5 reps" reads per side.
+function paperHowToCue(ex) {
+  if (!ex || !ex.exId || typeof LIB_BY_ID === "undefined") return null;
+  const lib = LIB_BY_ID[ex.exId];
+  if (!lib || !lib.cue) return null;
+  if (typeof getLastSetsFor === "function" && getLastSetsFor(ex.exId).length) return null;
+  return lib.cue.replace(/\.$/, "") + (lib.perSide ? ", each side." : ".");
+}
+function paperHowToLine(ex) {
+  const cue = paperHowToCue(ex);
+  if (!cue) return null;
+  const line = document.createElement("div");
+  line.className = "paper-ex-howto";
+  line.innerHTML = `<span class="paper-ex-howto-label">how</span> <span class="paper-ex-howto-text">${escapeHtml(cue)}</span>`;
+  return line;
+}
+
 function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
   const wrap = document.createElement("div");
   wrap.className = "paper-exercise";
@@ -33025,6 +33077,9 @@ function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
     if (typeof openExerciseMenu === "function") openExerciseMenu(block, ex, bi, ei);
   });
   wrap.appendChild(head);
+
+  const howTo = paperHowToLine(ex);
+  if (howTo) wrap.appendChild(howTo);
 
   // Session-only scheme badge — this session's exercise differs from
   // the program template. Own line to dodge the head's name/spec overlap.
@@ -34501,6 +34556,8 @@ function paperRenderFocusView(container, day) {
       });
     }
     exWrap.appendChild(head);
+    const howTo = paperHowToLine(ex);
+    if (howTo) exWrap.appendChild(howTo);
 
     // Session-only scheme badge (mirrors paperRenderExercise)
     if (typeof rptSessionOverride === "function" && rptSessionOverride(block, ei)) {

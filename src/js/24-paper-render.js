@@ -85,6 +85,32 @@ function paperRenderBlock(day, block, bi) {
   return wrap;
 }
 
+// ============================================================
+// HOW-TO LINE (director F77, 2026-12-13)
+// ------------------------------------------------------------
+// A newcomer's warm-up is full of names they have never heard
+// ("Knee-to-Wall Ankle Mob", "Fire Hydrant"). The only how-to was a
+// video link two taps deep in the exercise menu, among the editing
+// controls. A move whose library entry carries a written cue shows it
+// under its name until the lifter has a logged set of it, read from
+// their own history; after that the line is gone for good. "each side"
+// comes from the library's perSide flag, so "5 reps" reads per side.
+function paperHowToCue(ex) {
+  if (!ex || !ex.exId || typeof LIB_BY_ID === "undefined") return null;
+  const lib = LIB_BY_ID[ex.exId];
+  if (!lib || !lib.cue) return null;
+  if (typeof getLastSetsFor === "function" && getLastSetsFor(ex.exId).length) return null;
+  return lib.cue.replace(/\.$/, "") + (lib.perSide ? ", each side." : ".");
+}
+function paperHowToLine(ex) {
+  const cue = paperHowToCue(ex);
+  if (!cue) return null;
+  const line = document.createElement("div");
+  line.className = "paper-ex-howto";
+  line.innerHTML = `<span class="paper-ex-howto-label">how</span> <span class="paper-ex-howto-text">${escapeHtml(cue)}</span>`;
+  return line;
+}
+
 function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
   const wrap = document.createElement("div");
   wrap.className = "paper-exercise";
@@ -169,6 +195,9 @@ function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
     if (typeof openExerciseMenu === "function") openExerciseMenu(block, ex, bi, ei);
   });
   wrap.appendChild(head);
+
+  const howTo = paperHowToLine(ex);
+  if (howTo) wrap.appendChild(howTo);
 
   // Session-only scheme badge — this session's exercise differs from
   // the program template. Own line to dodge the head's name/spec overlap.
@@ -1645,6 +1674,8 @@ function paperRenderFocusView(container, day) {
       });
     }
     exWrap.appendChild(head);
+    const howTo = paperHowToLine(ex);
+    if (howTo) exWrap.appendChild(howTo);
 
     // Session-only scheme badge (mirrors paperRenderExercise)
     if (typeof rptSessionOverride === "function" && rptSessionOverride(block, ei)) {

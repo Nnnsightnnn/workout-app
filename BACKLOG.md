@@ -64,6 +64,11 @@ The v21 migration replaced the single-active-slot per-user with `u.programs[]` +
 
 - **Old sessions keep PR counts from the old rule.** Since 2026-12-05 Finish counts a new best once (F62, closed below); sessions saved before then keep `prCount` and `isPR` as stored, until any past-session edit runs `recomputeAllIsPR`, which recounts every session. The Log's 30-day PR tile corrects itself as they age out. A one-time recount would rewrite stored data, so it is Kenny's call.
 
+## Noticed 12/13 — open
+
+- **Only warm-ups say how.** Since 12/13 a warm-up move the lifter has never logged shows a written cue under its name (director F77, `cue` in `01-exercise-library.js`, `paperHowToLine` in `24-paper-render.js`). The 29 cooldown moves and every working lift still have only the video, two taps deep in the ⋯ menu. Form cues for loaded lifts carry more risk than a warm-up line; write them with care if they're added.
+- **The ⋯ menu on a warm-up move is a full editor.** It offers "Convert to reverse pyramid", sets, reps, rest and tempo steppers, rename, move and remove for an ankle mobility drill; a cold read looking for how to do the move found the video at the top and everything else as things it could change by accident.
+
 ## Noticed 12/10 — open
 
 - **Timed sets: what's left after the 12/12 timer.** The bar times an unloaded timed set (director F75), but a weighted timed set, a one-off workout's timed set and distance sets get no timer, and the review sheet and volume still treat seconds and metres as reps (director F71).

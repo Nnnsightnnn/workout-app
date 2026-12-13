@@ -530,6 +530,23 @@ test.describe("personas", () => {
     await start.tap();
     await page.waitForFunction(() => !!getDraft());
     expect(await page.evaluate(() => JSON.stringify(activeProgram().program)), "Start rewrote the stored program").toBe(programBefore);
+    // F77 (2026-12-13): a how-to line shows for a move with a written cue
+    // only while this lifter has no logged set of it; a move in their log
+    // stays as quiet as before.
+    const howto = await page.evaluate(() => {
+      const day = getCurrentDay();
+      const logged = new Set(userData().sessions.flatMap(s => s.sets.map(x => x.exId)));
+      const wrong = [];
+      const els = document.querySelectorAll(".paper-chapters-view .paper-exercise");
+      els.forEach(el => {
+        const ex = day.blocks[+el.dataset.bi].exercises[+el.dataset.ei];
+        const want = !!(LIB_BY_ID[ex.exId] || {}).cue && !logged.has(ex.exId);
+        if (want !== !!el.querySelector(".paper-ex-howto")) wrong.push(`${ex.name} (logged: ${logged.has(ex.exId)})`);
+      });
+      return { wrong, checked: els.length };
+    });
+    expect(howto.checked, "the list's moves were checked").toBeGreaterThan(0);
+    expect(howto.wrong, "how-to lines only on moves never logged").toEqual([]);
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
@@ -639,6 +656,26 @@ test.describe("personas", () => {
     if (first.timed) {
       await page.waitForFunction(() => !_paperSetTimerForTest(), null, { timeout: 5000 });
     }
+    // Regression (2026-12-13, director F77): the warm-up's moves ("Knee-to-Wall
+    // Ankle Mob", "Fire Hydrant") said nothing about how to do them, and the
+    // cold read would have texted a friend "what's a knee-to-wall ankle mob,
+    // and is it 5 each leg?". A newcomer has no log, so every warm-up move
+    // carries its written line, per-side moves say "each side", and it reads.
+    const warm = await page.evaluate(() => {
+      const day = getCurrentDay();
+      return [...document.querySelectorAll('.paper-chapters-view .paper-block[data-bi="0"] .paper-exercise')].map(el => {
+        const ex = day.blocks[0].exercises[+el.dataset.ei];
+        const lib = LIB_BY_ID[ex.exId] || {};
+        const l = el.querySelector(".paper-ex-howto");
+        return { name: ex.name, perSide: !!lib.perSide, line: l ? l.textContent.replace(/\s+/g, " ").trim() : "" };
+      });
+    });
+    expect(warm.length, "the warm-up has moves").toBeGreaterThan(0);
+    for (const m of warm) {
+      expect(m.line, `${m.name}: says how`).toMatch(/^how \S/i);
+      if (m.perSide) expect(m.line, `${m.name}: per side`).toMatch(/each side\.$/);
+    }
+    expect(await unreadableIn(page, ".paper-chapters-view .paper-ex-howto"), "the how line reads").toEqual([]);
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
