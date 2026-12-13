@@ -7802,6 +7802,24 @@ body[data-skin="paper"] .paper-ex-note-wrap {
   padding-left: 22px;
   margin: 2px 0 4px;
 }
+/* How-to line (F77): a move's written cue, shown until the lifter has
+   logged it once. Content in the hand, a typewriter label, no box. */
+body[data-skin="paper"] .paper-ex-howto {
+  padding-left: 22px;
+  margin: 0 0 4px;
+  font-family: var(--paper-hand);
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--paper-ink-soft);
+}
+body[data-skin="paper"] .paper-ex-howto-label {
+  font-family: var(--paper-form);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--paper-ink-soft);
+  margin-right: 4px;
+}
 
 /* SET LIST — indented under the exercise heading */
 body[data-skin="paper"] .paper-set-list {
