@@ -785,6 +785,69 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     assert(/circles/.test(howto(exEl(".paper-chapters-view", 1))), "a move still never logged keeps its line");
   });
 
+  // ---- A lift the lifter has never logged says its weight is a guess, and how it loads ----
+  // Until 2026-12-15 a newcomer's first working set read "115 lb × 10" (the
+  // library's defaultWeight) with nothing saying where 115 came from. The cold
+  // read stopped there: "is 115 with the bar or plates only" (F8).
+  t("a lift never logged calls its weight a starting guess and splits it onto the bar or each hand", () => {
+    _focusFixture("FirstWeight");
+    w.state.workoutView = "chapters";
+    const bwLift = w.LIBRARY.find(e => e.bodyweight && !(e.defaultWeight || 0) && !e.isTime && !e.isDistance && e.cat !== "Warmup");
+    w.mutateDay(d => {
+      d.blocks[0].exercises = [
+        w.mkSets(w.LIB_BY_ID.frontsquat, { sets: 3, reps: 10, rest: 90 }),
+        w.mkSets(w.LIB_BY_ID.bulgarian, { sets: 3, reps: 8, rest: 60 }),
+        w.mkSets(bwLift, { sets: 3, reps: 10, rest: 60 }),
+      ];
+    });
+    const programBefore = JSON.stringify((w.activeProgramOf(w.userData()) || {}).program || w.userData().program);
+    const block = w.getCurrentDay().blocks[0];
+    const draftBefore = JSON.stringify(w.getDraft().inputs || {});
+    w.renderWorkoutScreen();
+    const exEl = (root, ei) => w.document.querySelector(`${root} .paper-block[data-bi="0"] .paper-exercise[data-ei="${ei}"]`);
+    const first = (el) => ((el && el.querySelector(".paper-first-weight") || {}).textContent || "").replace(/\s+/g, " ").trim();
+    const fsLine = "first time The app's starting guess is 115 lb: the 45 lb bar and 35 on each side.";
+    eq(first(exEl(".paper-chapters-view", 0)), fsLine, "front squat line");
+    eq(first(exEl(".paper-chapters-view", 1)),
+      "first time The app's starting guess is 30 lb in each hand.", "dumbbell line");
+    eq(first(exEl(".paper-chapters-view", 2)), "", "no line on a bodyweight lift");
+    eq(JSON.stringify(w.getDraft().inputs || {}), draftBefore, "drawing the line writes nothing to the draft");
+
+    // The lifter takes 20 off and logs a set: the line still says what the
+    // app guessed, word for word, so a tap on − or + never changes its length.
+    w.saveInput(w.inputKey(block.id, 0, 0, "w"), 95);
+    w.saveInput(w.inputKey(block.id, 0, 0, "status"), "done");
+    w.renderWorkoutScreen();
+    eq(first(exEl(".paper-chapters-view", 0)), fsLine, "the line does not follow the dialled weight");
+
+    // Focus view carries the same line.
+    w.state.workoutView = "focus";
+    w.state.focusExIdx = 0;
+    w.renderWorkoutScreen();
+    assert([...w.document.querySelectorAll(".paper-focus-view .paper-first-weight")].some(l => /in each hand/.test(l.textContent)),
+      "focus view says it too");
+    eq(JSON.stringify((w.activeProgramOf(w.userData()) || {}).program || w.userData().program), programBefore, "the program is untouched");
+
+    // Once the lift is in the log, its weight comes from there and the line is gone.
+    w.userData().sessions.push({ id: "s-fs", dayId: 1, date: new Date(Date.now() - 86400000).toISOString(),
+      sets: [{ exId: "frontsquat", name: "Front Squat", weight: 95, reps: 10, status: "done" }] });
+    w.state.workoutView = "chapters";
+    w.renderWorkoutScreen();
+    eq(first(exEl(".paper-chapters-view", 0)), "", "no line once the lift is in the log");
+    assert(/in each hand/.test(first(exEl(".paper-chapters-view", 1))), "a lift still never logged keeps its line");
+
+    // A kg lifter gets the library's pound defaults unconverted (the row says
+    // "lb"), so the line stays out rather than state a wrong guess.
+    const unitBefore = w.state.unit;
+    try {
+      w.state.unit = "kg";
+      w.renderWorkoutScreen();
+      eq(w.document.querySelectorAll(".paper-chapters-view .paper-first-weight").length, 0, "no line for a kg lifter");
+    } finally {
+      w.state.unit = unitBefore;
+    }
+  });
+
   // ---- Rest: the countdown is on screen, and a 0s rest can't cancel the next ----
   // Until 2026-11-15 the only countdown lived in the header pill, which the
   // paper skin hides, so the bar's "Rest 2:30" sat still through every rest.

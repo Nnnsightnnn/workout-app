@@ -64,6 +64,11 @@ The v21 migration replaced the single-active-slot per-user with `u.programs[]` +
 
 - **Old sessions keep PR counts from the old rule.** Since 2026-12-05 Finish counts a new best once (F62, closed below); sessions saved before then keep `prCount` and `isPR` as stored, until any past-session edit runs `recomputeAllIsPR`, which recounts every session. The Log's 30-day PR tile corrects itself as they age out. A one-time recount would rewrite stored data, so it is Kenny's call.
 
+## Noticed 12/15 — open
+
+- **A first-time weight is the library's, not the lifter's.** Since 12/15 a lift the lifter has never logged says so above its sets ("The app's starting guess is 115 lb: the 45 lb bar and 35 on each side", director F8, `paperFirstWeightText` in `24-paper-render.js`). The number itself is still the library's `defaultWeight` for every lifter, beginner or not, and the cold reads still ask whether 115 for 10 is sensible for someone who has never front squatted. Whether a newcomer's first barbell lift should start lighter is with Kenny (director memo 2026-12-15).
+- **A kg lifter gets pound defaults.** `defaultWeight` is in pounds and nothing converts it, so a never-logged Front Squat reads "115 lb" in the row and "115 kg" in the bar for a kg lifter. The F8 line stays out in kg for that reason.
+
 ## Noticed 12/13 — open
 
 - **Only warm-ups say how.** Since 12/13 a warm-up move the lifter has never logged shows a written cue under its name (director F77, `cue` in `01-exercise-library.js`, `paperHowToLine` in `24-paper-render.js`). The 29 cooldown moves and every working lift still have only the video, two taps deep in the ⋯ menu. Form cues for loaded lifts carry more risk than a warm-up line; write them with care if they're added.

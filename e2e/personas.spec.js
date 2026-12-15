@@ -320,8 +320,14 @@ test.describe("personas", () => {
       const row = document.querySelector(".paper-chapters-view .paper-focus-active-set");
       const b = document.querySelector(".paper-chapters-view .paper-action-bar");
       if (!row || !b) return { ok: false, why: "no active row or bar" };
+      // The list redraws about 320ms after Log set (L-017), and until then the
+      // old highlight stands. Wait for the row the data says is active, so a
+      // + tapped inside that gap isn't blamed for the follow the redraw makes.
+      const a = paperFindDayActiveSet(getCurrentDay());
+      const exEl = row.closest(".paper-exercise"), blEl = row.closest(".paper-block");
+      if (+blEl.dataset.bi !== a.bi || +exEl.dataset.ei !== a.exIdx || +row.dataset.setIdx !== a.setIdx) return { ok: false, why: "redraw pending" };
       const r = row.getBoundingClientRect();
-      const ex = row.closest(".paper-exercise").querySelector(".paper-ex-name").textContent.trim();
+      const ex = exEl.querySelector(".paper-ex-name").textContent.trim();
       const lift = (b.querySelector(".pa-label-lift") || {}).textContent || "";
       return { ok: r.top >= 0 && r.bottom <= b.getBoundingClientRect().top, named: lift === ex, ex, lift };
     });
@@ -536,17 +542,20 @@ test.describe("personas", () => {
     const howto = await page.evaluate(() => {
       const day = getCurrentDay();
       const logged = new Set(userData().sessions.flatMap(s => s.sets.map(x => x.exId)));
-      const wrong = [];
+      const wrong = [], firstOnLogged = [];
       const els = document.querySelectorAll(".paper-chapters-view .paper-exercise");
       els.forEach(el => {
         const ex = day.blocks[+el.dataset.bi].exercises[+el.dataset.ei];
         const want = !!(LIB_BY_ID[ex.exId] || {}).cue && !logged.has(ex.exId);
         if (want !== !!el.querySelector(".paper-ex-howto")) wrong.push(`${ex.name} (logged: ${logged.has(ex.exId)})`);
+        // F8 (2026-12-15): the first-time weight line never shows on a lift in the log.
+        if (logged.has(ex.exId) && el.querySelector(".paper-first-weight")) firstOnLogged.push(ex.name);
       });
-      return { wrong, checked: els.length };
+      return { wrong, firstOnLogged, checked: els.length };
     });
     expect(howto.checked, "the list's moves were checked").toBeGreaterThan(0);
     expect(howto.wrong, "how-to lines only on moves never logged").toEqual([]);
+    expect(howto.firstOnLogged, "no first-time weight line on a lift in the log").toEqual([]);
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
@@ -676,6 +685,28 @@ test.describe("personas", () => {
       if (m.perSide) expect(m.line, `${m.name}: per side`).toMatch(/each side\.$/);
     }
     expect(await unreadableIn(page, ".paper-chapters-view .paper-ex-howto"), "the how line reads").toEqual([]);
+    // Regression (2026-12-15, director F8): the first working lift read
+    // "115 lb × 10" with nothing saying where 115 came from, and the cold
+    // read asked "is 115 with the bar or plates only". A newcomer has no log,
+    // so every barbell lift calls its weight a starting guess and splits it
+    // onto the bar, every dumbbell lift says each hand, and the line reads.
+    const loaded = await page.evaluate(() => {
+      const day = getCurrentDay();
+      return [...document.querySelectorAll(".paper-chapters-view .paper-exercise")].map(el => {
+        const ex = day.blocks[+el.dataset.bi].exercises[+el.dataset.ei];
+        const lib = LIB_BY_ID[ex.exId] || {};
+        const l = el.querySelector(".paper-first-weight");
+        return { name: ex.name, eq: lib.equipment || [], loaded: !lib.bodyweight && !ex.isTime && !ex.isDistance && (ex.defaultWeight || 0) > 0,
+                 line: l ? l.textContent.replace(/\s+/g, " ").trim() : "" };
+      }).filter(m => m.loaded);
+    });
+    expect(loaded.some(m => m.eq.includes("barbell")), "the first workout has a barbell lift").toBe(true);
+    for (const m of loaded) {
+      expect(m.line, `${m.name}: a starting guess`).toMatch(/^first time The app's starting guess is \d+ lb/);
+      if (m.eq.includes("barbell")) expect(m.line, `${m.name}: onto the bar`).toMatch(/the 45 lb bar and [\d.]+ on each side|just the empty bar/);
+      else if (m.eq.includes("dumbbell")) expect(m.line, `${m.name}: each hand`).toMatch(/in each hand/);
+    }
+    expect(await unreadableIn(page, ".paper-chapters-view .paper-first-weight"), "the first-time line reads").toEqual([]);
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
