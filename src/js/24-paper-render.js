@@ -234,6 +234,40 @@ function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
   return wrap;
 }
 
+// ============================================================
+// FIRST-TIME WEIGHT LINE (director F8, 2026-12-15)
+// ------------------------------------------------------------
+// A lift the lifter has never logged is prefilled with the library's
+// defaultWeight (115 lb on a Front Squat), and nothing said where that
+// number came from or how it goes on the bar. Newcomers stopped there:
+// "is 115 with the bar or plates only". Until the lift has a logged
+// set, one line over the rows says the number is the app's starting
+// guess and how that guess loads: the bar and each side for a barbell,
+// each hand for dumbbells. The text depends only on the guess, never on
+// the weight the lifter has dialled in, so a tap on − or + can't change
+// its length and move the rows under the thumb (the F4 follow test
+// caught a first version that did). It reads the library only; nothing
+// logged or stored changes.
+function paperFirstWeightText(block, ex, ei, lib, hasRpt) {
+  if (!ex || ex.isWarmup || ex.isTime || ex.isDistance) return null;
+  if (!lib || lib.bodyweight) return null;
+  const rptDef = hasRpt && typeof rptPlannedSet === "function" ? rptPlannedSet(block, ex, ei, 0) : null;
+  const guess = Number(rptDef ? (rptDef.weight ?? 0) : (ex.defaultWeight ?? 0));
+  if (!(guess > 0)) return null;
+  // Library defaults are in pounds and are not converted for a kg lifter
+  // (the row prints "115 lb", the bar "115 kg"), so a line here would
+  // state a wrong guess. Stay quiet in kg until the defaults convert.
+  if (typeof state !== "undefined" && state.unit === "kg") return null;
+  const lead = `The app's starting guess is ${guess} lb`;
+  const eq = lib.equipment || [];
+  if (eq.includes("barbell")) {
+    if (guess === 45) return `${lead}, just the empty bar.`;
+    if (guess > 45) return `${lead}: the 45 lb bar and ${Number(((guess - 45) / 2).toFixed(2))} on each side.`;
+  }
+  if (eq.includes("dumbbell")) return `${lead} in each hand.`;
+  return `${lead}.`;
+}
+
 function paperRenderSetsTable(block, ex, bi, ei) {
   const lib = (typeof LIB_BY_ID !== "undefined") ? (LIB_BY_ID[ex.exId] || ex) : ex;
   const bw = lib.bodyweight;
@@ -272,6 +306,16 @@ function paperRenderSetsTable(block, ex, bi, ei) {
   // time's weight until then. An rpt lift has its own line above.
   if (!hasRpt && typeof injectLinearProgressionHint === "function") {
     injectLinearProgressionHint(list, ex, block, ei);
+  }
+
+  if (!last.length) {
+    const firstText = paperFirstWeightText(block, ex, ei, lib, hasRpt);
+    if (firstText) {
+      const line = document.createElement("div");
+      line.className = "paper-first-weight";
+      line.innerHTML = `<span class="paper-first-weight-label">first time</span> <span class="paper-first-weight-text">${escapeHtml(firstText)}</span>`;
+      list.appendChild(line);
+    }
   }
 
   for (let i = 0; i < numSets; i++) {

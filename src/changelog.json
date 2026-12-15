@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.36",
+    "date": "2026-12-15",
+    "title": "Your first weight on a lift, explained",
+    "items": [
+      "The first time you do a lift, the weight filled in is the app's starting guess, and nothing used to say so. A line above the sets now does, and says how it loads: for a barbell, the bar and what goes on each side (115 lb is the 45 lb bar and 35 on each side); for dumbbells, each hand. Once you have logged the lift, the line goes away."
+    ]
+  },
+  {
     "version": "0.35",
     "date": "2026-12-13",
     "title": "Warm-up moves say how",
