@@ -1271,6 +1271,79 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     eq(w.getDraft().repsFrom, "plan", "the next session's draft");
   });
 
+  // ---- RPE is only what the lifter gives (2026-12-17, Director F45) ----
+  // Every row said "RPE 7" before a set was lifted, and Finish saved 7 on
+  // every set, warm-ups and stretches included, though nothing the lifter
+  // did chose it. A touch on the row's 7 fell through to the reps editor
+  // ("Reps", 8). Sessions saved before keep the 7s they hold.
+  const _rowRpes = (ex) => [..._liftEl(ex).querySelectorAll(".paper-set-row .paper-set-rpe-val")].map(e => e.textContent.trim());
+  t("RPE: rows read — until rated; Finish saves only a rating the lifter gave; old sessions keep theirs", () => {
+    // Mid-workout when this build lands (the stored draft a phone holds):
+    // a warm-up and set 1 logged with nothing typed, set 2 rated 8.
+    const { blk, ex } = _planFixture("RpeOwn", 0, (day, blk) => ({
+      dayId: day.id, startedAt: Date.now() - 600000, pausedAt: null,
+      inputs: { [`${day.blocks[0].id}|0|0|status`]: "done",
+        [`${blk.id}|0|0|status`]: "done", [`${blk.id}|0|1|status`]: "done", [`${blk.id}|0|1|p`]: 8 } }));
+    w.renderWorkoutScreen();
+    eq(_rowRpes(ex).join(" | "), ["—", "8"].concat(Array(ex.sets - 2).fill("—")).join(" | "), "rows: only set 2 was rated");
+
+    // A touch on an unrated set's RPE opens an RPE picker, blank; closing it saves nothing.
+    _liftEl(ex).querySelectorAll(".paper-set-row .paper-set-rpe-val")[2].click();
+    const pop = w.document.querySelector(".inline-edit-popover");
+    assert(pop, "a touch on the RPE opens an editor");
+    eq(pop.querySelector(".inline-edit-label").textContent, "RPE", "the editor is for RPE, not reps");
+    eq(pop.querySelector(".inline-edit-value").textContent.trim(), "—", "an unrated set opens blank");
+    eq(pop.querySelectorAll(".inline-edit-pill.active").length, 0, "no pill picked for the lifter");
+    eq([...pop.querySelectorAll(".inline-edit-pill")].map(p => p.textContent).join(","), "6,7,8,9,10", "RPE choices");
+    w.document.querySelector(".inline-edit-backdrop").click();
+    eq(w.getDraft().inputs[`${blk.id}|0|2|p`], undefined, "closing it saved nothing");
+
+    // The same picker on a rated set opens on the rating, and a pick saves it.
+    _liftEl(ex).querySelectorAll(".paper-set-row .paper-set-rpe-val")[1].click();
+    const pop2 = w.document.querySelector(".inline-edit-popover");
+    eq(pop2.querySelector(".inline-edit-value").textContent.trim(), "8", "a rated set opens on its rating");
+    [...pop2.querySelectorAll(".inline-edit-pill")].find(p => p.textContent === "9").click();
+    eq(w.getDraft().inputs[`${blk.id}|0|1|p`], 9, "picking 9 saves 9");
+
+    const oldSession = JSON.stringify(w.userData().sessions[0]);
+    w.finishWorkout();
+    const s = w.userData().sessions.slice(-1)[0];
+    eq(JSON.stringify(s.sets.filter(x => x.exId === (ex.exId || ex.name)).map(x => x.rpe)),
+      JSON.stringify([null, 9].concat(Array(ex.sets - 2).fill(null))), "saved: the rating the lifter gave, and nothing else");
+    eq(s.sets.filter(x => x.rpe === 7).length, 0, "no set saved at a 7 nobody chose");
+    eq(JSON.stringify(w.userData().sessions[0]), oldSession, "the earlier session keeps its 7s, untouched");
+
+    // Looking back: only the rated set carries an "@".
+    w.openSessionReview(s.id);
+    eq([...w.document.querySelectorAll(".session-review .sr-set-rpe")].map(e => e.textContent.trim()).join(","), "@9", "review sheet");
+    w.closeSheet();
+  });
+
+  t("RPE: completing a block fills weight and reps, never an RPE; the pencil's editor picks none", () => {
+    const { day, blk, bi, ex } = _planFixture("RpeBlock", 0);
+    w.openWorkout();
+    const pKeys = () => Object.keys(w.getDraft().inputs || {}).filter(k => k.endsWith("|p"));
+    w.toggleBlockComplete(blk);
+    eq(pKeys().length, 0, "the block's checkbox wrote no RPE");
+    assert(w.getDraft().inputs[`${blk.id}|0|0|w`] != null, "it still fills the weight");
+    w.toggleBlockComplete(blk);
+    w.state.workoutView = "focus";
+    w.state.focusBlockIdx = bi;
+    assert(w.completeCurrentBlock() !== false, "completeCurrentBlock ran");
+    eq(pKeys().length, 0, "completing the block in focus view wrote no RPE");
+    w.state.workoutView = "chapters";
+
+    // The pencil opens the set editor: no RPE bubble picked until the lifter picks one.
+    w.openSetEditor(blk, day.blocks[bi].exercises[0], bi, 0, 0, false);
+    eq(w.document.querySelectorAll(".rpe-bubble.selected").length, 0, "no bubble picked on an unrated set");
+    w.closeSheet();
+    w.saveInput(w.inputKey(blk.id, 0, 0, "p"), 8.5);
+    w.openSetEditor(blk, day.blocks[bi].exercises[0], bi, 0, 0, false);
+    eq([...w.document.querySelectorAll(".rpe-bubble.selected")].map(b => b.textContent).join(","), "8.5", "a rated set shows its rating");
+    w.closeSheet();
+    assert(ex, "fixture lift");
+  });
+
   t("progression line: drawn after a clean session, Apply sets the heavier weight, gone once a set is logged", () => {
     const { ex, plan } = _planFixture("PlanHint", 2);
     w.openWorkout();
@@ -5441,6 +5514,22 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     eq(s.sets.filter(x => x.exId === "zz_f62_curl" && x.isPR).length, 1, "three sets at one new best are one PR");
     eq(s.prCount, 1, "the one-off reads 1 PR");
     w.updateUser(u => { u.manualPRs = []; });
+  });
+
+  t("RPE: a one-off workout saves no RPE the lifter didn't give (F45)", () => {
+    _resetUserForCtTests();
+    w.updateUser(u => { u.sessions = []; u.manualPRs = []; });
+    w.state.adhocActive = true;
+    w.state.adhocCustomName = null;
+    w.state.adhocSavedWorkoutId = null;
+    w.state.adhocStartedAt = Date.now() - 600000;
+    w.state.adhocDay = { name: "F45 one-off", blocks: [{ id: "adhoc", name: "Main", exercises: [
+      { exId: "zz_f45_row", name: "Row F45", sets: 2 }
+    ] }] };
+    w.state.adhocInputs = { "adhoc|0|0|0": { w: 100, r: 8, status: "done" }, "adhoc|0|0|1": { w: 100, r: 8, p: 8, status: "done" } };
+    w.finishAdhocWorkout();
+    const s = w.userData().sessions.slice(-1)[0];
+    eq(JSON.stringify(s.sets.map(x => x.rpe)), "[null,8]", "only the rating given is saved");
   });
 
   // ── Report a problem ─────────────────────────────────────────────

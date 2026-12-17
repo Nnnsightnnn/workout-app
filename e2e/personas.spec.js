@@ -503,6 +503,86 @@ test.describe("personas", () => {
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
+  // Regression (2026-12-17, Director F45): every row read "RPE 7" before a
+  // set was lifted, a touch on the 7 opened the reps editor ("Reps", 8) with
+  // the MENU note drawn over its +, and Save and end stored 7 on every set
+  // though the lifter never chose one. Real touches: the row reads "—", a
+  // touch opens an RPE picker with nothing on top of it, a pick of 8 is kept,
+  // and only that set is saved with an RPE.
+  test("list view: RPE reads — until the lifter rates a set, and only their rating is saved", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = await P.instrument(page);
+    await P.seedUser(page, { name: "RpeTouch", templateId: "upperlower4" });
+    await P.startToday(page);
+    const target = await page.evaluate(() => {
+      const day = getCurrentDay();
+      const blk = day.blocks.find(b => b.exercises.length && !b.exercises[0].isWarmup
+        && !(LIB_BY_ID[b.exercises[0].exId] || b.exercises[0]).bodyweight && Number(b.exercises[0].reps) > 0);
+      return { name: blk.exercises[0].name, exId: blk.exercises[0].exId, blockId: blk.id };
+    });
+    const row = () => page.locator(".paper-chapters-view .paper-exercise")
+      .filter({ has: page.locator(".paper-ex-name", { hasText: target.name }) }).locator(".paper-set-row").first();
+    const rpe = () => row().locator('[data-field="p"]');
+    const popover = page.locator(".inline-edit-popover");
+
+    expect(await page.locator(".paper-chapters-view .paper-set-rpe-val").filter({ hasText: /^7$/ }).count(),
+      "rows reading RPE 7 before anything was rated").toBe(0);
+    // Put the set where a lifter meets it after the warm-up, near the top, so
+    // the editor opens under the MENU note's corner.
+    await page.evaluate(n => {
+      const el = [...document.querySelectorAll(".paper-chapters-view .paper-exercise")]
+        .find(e => e.querySelector(".paper-ex-name").textContent.trim() === n).querySelector(".paper-set-row");
+      window.scrollBy({ top: el.getBoundingClientRect().top - 260, behavior: "instant" });
+    }, target.name);
+    await expect.poll(() => row().evaluate(el => Math.round(el.getBoundingClientRect().top)), "set 1 near the top").toBeLessThan(330);
+    await expect(rpe(), "an unrated set").toHaveText("—");
+    await rpe().tap();
+    await expect(popover, "a touch on the RPE opens an editor").toBeVisible();
+    await expect(popover.locator(".inline-edit-label"), "for RPE, not reps").toHaveText("RPE");
+    await expect(popover.locator(".inline-edit-value"), "blank until the lifter picks").toHaveText("—");
+    await page.waitForTimeout(250); // the popover scales in
+    // Sample a 6 x 6 grid across the editor: every point must land on it.
+    const covered = await page.evaluate(() => {
+      const pop = document.querySelector(".inline-edit-popover");
+      const b = pop.getBoundingClientRect();
+      const out = [];
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+        const x = b.x + 4 + (b.width - 8) * i / 5, y = b.y + 4 + (b.height - 8) * j / 5;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !pop.contains(hit)) out.push(`${Math.round(x)},${Math.round(y)} ${hit ? String(hit.className || hit.tagName).slice(0, 30) : "none"}`);
+      }
+      return out;
+    });
+    expect(covered, "points on the editor with something drawn on top").toEqual([]);
+    await popover.locator(".inline-edit-pill", { hasText: /^8$/ }).tap();
+    await expect(popover, "a pick closes the editor").toHaveCount(0);
+    await expect(rpe()).toHaveText("8");
+    expect(await page.evaluate(b => getInput(inputKey(b, 0, 0, "p"), null), target.blockId), "set 1's RPE").toBe(8);
+
+    // Follow the lead with Log set (warm-ups, nothing rated) until that set
+    // is logged, one log per tap, then end the session.
+    const doneCount = () => page.evaluate(() => Object.entries(getDraft().inputs)
+      .filter(([k, v]) => k.endsWith("|status") && v === "done").length);
+    const targetDone = () => page.evaluate(b => getInput(inputKey(b, 0, 0, "status"), null) === "done", target.blockId);
+    let logs = 0;
+    while (!(await targetDone()) && logs < 15) {
+      const n = await doneCount();
+      await page.locator(".paper-action-bar .paper-action-log").tap();
+      await page.waitForFunction(m => Object.entries(getDraft().inputs)
+        .filter(([k, v]) => k.endsWith("|status") && v === "done").length === m + 1, n);
+      logs++;
+    }
+    expect(await targetDone(), "the rated set is logged").toBe(true);
+    await page.locator(".paper-action-bar .paper-action-exit").tap();
+    await page.locator("#exitWorkoutConfirm").tap();
+    await page.waitForFunction(() => !getDraft());
+    const saved = await page.evaluate(() => userData().sessions.slice(-1)[0].sets.map(x => ({ exId: x.exId, rpe: x.rpe })));
+    expect(saved.length, "one set saved per Log set").toBe(logs);
+    expect(saved.filter(x => x.exId === target.exId).map(x => x.rpe), "the rated set").toEqual([8]);
+    expect(saved.filter(x => x.exId !== target.exId).every(x => x.rpe == null), "every unrated set saved with no RPE").toBe(true);
+    expect(errors, "page errors / console.error").toEqual([]);
+  });
+
   // Regression (2026-11-14): from 2026-05-12 the returning lifter's only
   // Start sat inside the collapsed "adjust time" panel, which never opens in
   // paper. The gate missed it because startToday() used a JS click. A lifter

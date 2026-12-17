@@ -7928,6 +7928,10 @@ body[data-skin="paper"] .paper-set-rpe-val {
   font-size: 18px;
   min-width: 18px;
 }
+/* An RPE the lifter hasn't given reads as a faint dash, not a number (F45). */
+body[data-skin="paper"] .paper-set-rpe-val.is-empty {
+  color: var(--paper-ink-faint);
+}
 
 body[data-skin="paper"] .paper-add-set,
 body[data-skin="paper"] .paper-add-ex {
@@ -9517,6 +9521,14 @@ body[data-skin="paper"] .inline-edit-pills {
   background: transparent;
   border: 0;
   box-shadow: none;
+}
+/* The MENU note (z-index 100) drew over the editor's top-right corner,
+   its +, and took taps through the backdrop (F45). */
+body[data-skin="paper"] .inline-edit-backdrop {
+  z-index: 101;
+}
+body[data-skin="paper"] .inline-edit-popover {
+  z-index: 102;
 }
 body[data-skin="paper"] .inline-edit-label {
   font-family: var(--paper-form);

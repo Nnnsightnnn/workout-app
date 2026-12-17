@@ -332,7 +332,10 @@ function paperRenderSetsTable(block, ex, bi, ei) {
     const defR = rptDef ? rptDef.reps : setRepsDefault(ex, lastSet);
     const curW = getInput(wkey, defW);
     const curR = getInput(rkey, defR);
-    const curP = getInput(pkey, 7);
+    // RPE is the one number on the row the app can't know. Until 2026-12-17
+    // every row said "RPE 7" and Finish saved it, so the log held a 7 the
+    // lifter never gave (F45). Now it reads "—" until they rate the set.
+    const curP = getInput(pkey, null);
     const status = getInput(statusKey, null);
     const done = status === "done";
     const skipped = status === "skipped";
@@ -346,7 +349,7 @@ function paperRenderSetsTable(block, ex, bi, ei) {
     const ink = paperInkColor();
     const weightDisp = bw ? "" : `${curW} lb`;
     const repsDisp = paperAmountText(ex, curR);
-    const rpeDisp = lib.noRpe ? "" : String(curP);
+    const rpeDisp = lib.noRpe ? "" : (curP != null ? String(curP) : "—");
 
     // Strikethrough completed values; plain when not done
     const weightHtml = bw ? "" :
@@ -359,7 +362,7 @@ function paperRenderSetsTable(block, ex, bi, ei) {
     }</span>`;
     const rpeHtml = lib.noRpe ? "" :
       `<span class="paper-set-rpe-lbl">RPE</span>
-       <span class="paper-set-rpe-val" data-field="p">${rpeDisp}</span>`;
+       <span class="paper-set-rpe-val${curP == null ? " is-empty" : ""}" data-field="p">${rpeDisp}</span>`;
 
     // The rpt top set is row 1 by definition; the exercise head's spec
     // line ("rpt · top 4-6 · −10%") carries the scheme — no per-row tag,

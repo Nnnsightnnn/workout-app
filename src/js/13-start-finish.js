@@ -121,8 +121,7 @@ function completeCurrentBlock() {
       if (getInput(rkey, null) == null) saveInput(rkey, rptDef ? rptDef.reps : setRepsDefault(ex, lastSet));
       const wkey = inputKey(block.id, ei, i, "w");
       if (getInput(wkey, null) == null) saveInput(wkey, rptDef && rptDef.weight != null ? rptDef.weight : (lastSet?.weight ?? ex.defaultWeight ?? 0));
-      const pkey = inputKey(block.id, ei, i, "p");
-      if (getInput(pkey, null) == null) saveInput(pkey, 7);
+      // No RPE unless the lifter rated the set (F45).
     }
   });
 
@@ -160,8 +159,6 @@ function toggleBlockComplete(block) {
         if (getInput(rkey, null) == null) saveInput(rkey, setRepsDefault(ex, lastSet));
         const wkey = inputKey(block.id, ei, i, "w");
         if (getInput(wkey, null) == null) saveInput(wkey, lastSet?.weight ?? ex.defaultWeight ?? 0);
-        const pkey = inputKey(block.id, ei, i, "p");
-        if (getInput(pkey, null) == null) saveInput(pkey, 7);
       }
     }
   });
@@ -317,8 +314,9 @@ function finishWorkout(opts) {
             ? rptBackoffWeight(exRptScheme, rptTopW, i)
             : (lastSet?.weight ?? ex.defaultWeight ?? 0);
         }
-        const pkey = inputKey(block.id, ei, i, "p");
-        if (inputs[pkey] == null) inputs[pkey] = 7;
+        // RPE is the one number the app can't know: it stays empty unless the
+        // lifter rated the set. Until 2026-12-17 every set was saved at 7,
+        // warm-ups and stretches included (F45).
       }
     });
   });
@@ -335,7 +333,7 @@ function finishWorkout(opts) {
       for (let i = 0; i < ex.sets; i++) {
         const w = inputs[inputKey(block.id, ei, i, "w")] ?? 0;
         const r = inputs[inputKey(block.id, ei, i, "r")];
-        const p = inputs[inputKey(block.id, ei, i, "p")] ?? 7;
+        const p = inputs[inputKey(block.id, ei, i, "p")] ?? null;
         if (r == null || r === 0) continue;
         if (inputs[inputKey(block.id, ei, i, "status")] === "skipped") continue;
         const setRec = {
