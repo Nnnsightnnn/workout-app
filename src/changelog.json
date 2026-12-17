@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.37",
+    "date": "2026-12-17",
+    "title": "RPE is only what you give it",
+    "items": [
+      "Every set used to say \"RPE 7\" before you had lifted it, and ending a session saved that 7 on every set, warm-ups and stretches included, though you never chose it. A set now reads \"RPE —\" until you rate it, and only a rating you give is saved. Touching a set's RPE now opens an RPE picker; it used to open the reps picker by mistake. Sessions saved before this keep the 7s they already have."
+    ]
+  },
+  {
     "version": "0.36",
     "date": "2026-12-15",
     "title": "Your first weight on a lift, explained",

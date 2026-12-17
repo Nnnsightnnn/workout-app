@@ -1649,7 +1649,9 @@ function openSetEditor(block, ex, bi, ei, setIdx, bw) {
 
     let curW = getInput(wkey, weightDefault);
     let curR = getInput(rkey, repsDefault);
-    let curP = getInput(pkey, 7);
+    // No bubble picked until the lifter rates the set: a preselected 7 read
+    // as a rating they had given (F45).
+    let curP = getInput(pkey, null);
 
     const step = state.unit === "lbs" ? 5 : 2.5;
 
@@ -1908,9 +1910,11 @@ function openValuePopover(anchorEl, opts) {
   minus.className = "inline-edit-stepper";
   minus.textContent = "\u2212";
 
+  // curVal may be null (an RPE not yet given): show a dash, mark no pill,
+  // and let the first − or + land on opts.startVal.
   const valDisplay = document.createElement("div");
   valDisplay.className = "inline-edit-value";
-  valDisplay.innerHTML = `${curVal}<small>${unitLabel}</small>`;
+  valDisplay.innerHTML = `${curVal != null ? curVal : "—"}<small>${unitLabel}</small>`;
 
   const plus = document.createElement("button");
   plus.className = "inline-edit-stepper";
@@ -1921,6 +1925,7 @@ function openValuePopover(anchorEl, opts) {
 
   function updateVal(newVal) {
     curVal = allowNegative ? newVal : Math.max(0, newVal);
+    if (opts.max != null) curVal = Math.min(opts.max, curVal);
     valDisplay.innerHTML = `${curVal}<small>${unitLabel}</small>`;
     pills.querySelectorAll(".inline-edit-pill").forEach(p =>
       p.classList.toggle("active", parseFloat(p.textContent) === curVal)
@@ -1929,8 +1934,8 @@ function openValuePopover(anchorEl, opts) {
     if (navigator.vibrate) navigator.vibrate(10);
   }
 
-  minus.onclick = () => updateVal(curVal - step);
-  plus.onclick = () => updateVal(curVal + step);
+  minus.onclick = () => updateVal(curVal == null ? (opts.startVal || 0) : curVal - step);
+  plus.onclick = () => updateVal(curVal == null ? (opts.startVal || 0) : curVal + step);
 
   commonVals.forEach(v => {
     const pill = document.createElement("button");
@@ -1979,6 +1984,15 @@ function openInlineEditor(anchorEl, field, block, ex, bi, ei, setIdx, bw) {
     label = `Weight (${state.unit})`;
     unitLabel = state.unit;
     commonVals = state.unit === "lbs" ? [45, 95, 135, 185, 225, 275, 315] : [20, 40, 60, 80, 100, 120, 140];
+  } else if (field === "p") {
+    // RPE had no branch of its own and fell through to reps: a touch on
+    // "RPE 7" opened "Reps 8" with rep pills (F45). An unrated set opens
+    // blank; nothing is saved until the lifter picks.
+    curVal = getInput(key, null);
+    step = 0.5;
+    label = "RPE";
+    unitLabel = "";
+    commonVals = [6, 7, 8, 9, 10];
   } else {
     curVal = getInput(key, field === "r"
       ? (rptDef ? rptDef.reps : setRepsDefault(ex, lastSet))
@@ -1991,9 +2005,11 @@ function openInlineEditor(anchorEl, field, block, ex, bi, ei, setIdx, bw) {
 
   openValuePopover(anchorEl, {
     curVal, step, label, unitLabel, commonVals,
+    startVal: field === "p" ? 7 : undefined,
+    max: field === "p" ? 10 : undefined,
     onChange(v) {
       saveInput(key, v);
-      if (field === "w") {
+      if (field === "w" || field === "p") {
         anchorEl.textContent = v;
       } else {
         const rl = ex.isTime ? "s" : ex.isDistance ? "m" : "reps";

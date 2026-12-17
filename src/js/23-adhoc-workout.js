@@ -1141,7 +1141,7 @@ function finishAdhocWorkout() {
             setIdx: si + 1,
             weight: bw ? 0 : (w || 0),
             reps: r,
-            rpe: data.p || 7,
+            rpe: data.p != null ? data.p : null,  // only a rating the lifter gave (F45)
             bodyweight: !!bw,
             isPR: false
           });
