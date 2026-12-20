@@ -441,22 +441,35 @@ function paperWireSetRow(row, block, ex, bi, ei, setIdx, bw) {
     renderWorkoutScreen();
   }
 
-  // Checkbox tap → toggle done
+  // Swipe gestures: right → done, left → skipped (wired below)
+  let swStartX = 0, swStartY = 0, isSwiping = false;
+
+  // Checkbox tap → toggle done. On a touch screen it ticks on touchend, so
+  // that touchend must cancel the browser's follow-up click (F82). The tick
+  // redraws the list, and the click then landed on whatever box was under
+  // the finger: the same set's fresh box, unticking it so the touch looked
+  // dead, or, when the rows had moved up, the next set's, ticking a set not
+  // yet lifted. A touch that moved is a scroll, and a swipe is the row's to
+  // finish. Mouse clicks still toggle.
   const box = row.querySelector(".paper-set-box");
-  let boxTapped = false;
-  box.addEventListener("touchend", (e) => {
-    e.stopPropagation();
-    boxTapped = true;
-    toggleDone();
+  let boxX = 0, boxY = 0;
+  box.addEventListener("touchstart", (e) => {
+    boxX = e.touches[0].clientX;
+    boxY = e.touches[0].clientY;
   }, { passive: true });
+  box.addEventListener("touchend", (e) => {
+    if (isSwiping) return;
+    const t = e.changedTouches[0];
+    if (Math.abs(t.clientX - boxX) > 10 || Math.abs(t.clientY - boxY) > 10) return;
+    e.preventDefault();
+    e.stopPropagation();
+    toggleDone();
+  });
   box.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (boxTapped) { boxTapped = false; return; }
     toggleDone();
   });
 
-  // Swipe gestures: right → done, left → skipped
-  let swStartX = 0, swStartY = 0, isSwiping = false;
   row.addEventListener("touchstart", (e) => {
     if (!state.workoutStartedAt) return;
     swStartX = e.touches[0].clientX;
