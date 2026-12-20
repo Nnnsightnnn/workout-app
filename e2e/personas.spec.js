@@ -583,6 +583,62 @@ test.describe("personas", () => {
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
+  // Regression (2026-12-20, Director F82): a set's box ticked on a passive
+  // touchend that couldn't cancel the browser's follow-up click. The tick
+  // redrew the list and the click landed on whatever box was then under the
+  // finger: the same set's fresh box (tick, then untick, so the touch looked
+  // dead) or, once the rows had moved up, the next set's (a set not yet
+  // lifted). Four real touches on a lift's four boxes left two ticked, and
+  // Save and end saved two. Each touch must tick exactly its own set.
+  test("list view: a touch on each set's box ticks exactly that set, and every one is saved", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = await P.instrument(page);
+    await P.seedUser(page, { name: "BoxTouch", templateId: "upperlower4" });
+    await P.startToday(page);
+    const target = await page.evaluate(() => {
+      const day = getCurrentDay();
+      const blk = day.blocks.find(b => b.exercises.length && !b.exercises[0].isWarmup
+        && !(LIB_BY_ID[b.exercises[0].exId] || b.exercises[0]).bodyweight && Number(b.exercises[0].reps) > 0);
+      return { name: blk.exercises[0].name, exId: blk.exercises[0].exId, blockId: blk.id, sets: blk.exercises[0].sets };
+    });
+    expect(target.sets, "the lift has sets to tick").toBeGreaterThan(1);
+    const boxes = () => page.locator(".paper-chapters-view .paper-exercise")
+      .filter({ has: page.locator(".paper-ex-name", { hasText: target.name }) }).locator(".paper-set-row .paper-set-box");
+    const ticked = () => page.evaluate(([b, n]) => Array.from({ length: n }, (_, i) => i)
+      .filter(i => getInput(inputKey(b, 0, i, "status"), null) === "done").map(i => i + 1), [target.blockId, target.sets]);
+    // The page holds still across 150ms before a box is read or touched, so
+    // a follow scroll can't move it mid-touch (LESSONS L-016).
+    const settle = () => expect.poll(async () => {
+      const a = await page.evaluate(() => scrollY);
+      await page.waitForTimeout(150);
+      return a === await page.evaluate(() => scrollY);
+    }, "the page at rest").toBe(true);
+
+    for (let n = 1; n <= target.sets; n++) {
+      // Bring the box above the bar, as a lifter's scroll would.
+      await page.evaluate(([name, i]) => {
+        const ex = [...document.querySelectorAll(".paper-chapters-view .paper-exercise")]
+          .find(e => e.querySelector(".paper-ex-name").textContent.trim() === name);
+        const r = ex.querySelectorAll(".paper-set-row .paper-set-box")[i].getBoundingClientRect();
+        const barTop = document.querySelector(".paper-action-bar").getBoundingClientRect().top;
+        if (r.top < 140 || r.bottom > barTop - 12) window.scrollBy({ top: r.top - 300, behavior: "instant" });
+      }, [target.name, n - 1]);
+      await settle();
+      await boxes().nth(n - 1).tap();
+      const want = Array.from({ length: n }, (_, i) => i + 1);
+      await expect.poll(ticked, `touch ${n}: the sets ticked`).toEqual(want);
+      await page.waitForTimeout(400); // the old follow-up click landed within a few ms
+      expect(await ticked(), `touch ${n}: still exactly these once the touch is over`).toEqual(want);
+    }
+
+    await page.locator(".paper-action-bar .paper-action-exit").tap();
+    await page.locator("#exitWorkoutConfirm").tap();
+    await page.waitForFunction(() => !getDraft());
+    const saved = await page.evaluate(id => userData().sessions.slice(-1)[0].sets.filter(x => x.exId === id).length, target.exId);
+    expect(saved, "one saved set per box touched").toBe(target.sets);
+    expect(errors, "page errors / console.error").toEqual([]);
+  });
+
   // Regression (2026-11-14): from 2026-05-12 the returning lifter's only
   // Start sat inside the collapsed "adjust time" panel, which never opens in
   // paper. The gate missed it because startToday() used a JS click. A lifter

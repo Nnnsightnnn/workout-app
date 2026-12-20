@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.38",
+    "date": "2026-12-20",
+    "title": "Ticking a set's box ticks that set",
+    "items": [
+      "On a phone, touching a set's box could tick the set below it as well, or tick and untick it so the touch seemed to do nothing, and sets you lifted could go unsaved. One touch now ticks exactly the set you touched. If you tick boxes rather than use Log set, sessions saved before this may be missing sets you did, or hold one you hadn't lifted yet."
+    ]
+  },
+  {
     "version": "0.37",
     "date": "2026-12-17",
     "title": "RPE is only what you give it",

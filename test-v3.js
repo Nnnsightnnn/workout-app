@@ -1461,6 +1461,34 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     eq(_savedReps(ex)[0], pick + 1, "set 1 saved at the edited reps");
   });
 
+  // ---- A touch on a set's box ticks that set once (2026-12-20, Director F82) ----
+  // The box ticked on a passive touchend that couldn't cancel the browser's
+  // follow-up click. The tick redrew the list and the click landed on
+  // whatever box was then under the finger: the same set's fresh box, so the
+  // touch ticked and unticked and looked dead, or, when the rows had moved
+  // up, the next set's, so a set not yet lifted was saved. A touch that
+  // moved (a scroll starting on a box) also ticked it.
+  t("set box: a touch ticks its set once and cancels the follow-up click", () => {
+    const { blk, ex } = _planFixture("BoxTap", 0);
+    w.openWorkout();
+    const status = i => w.getInput(w.inputKey(blk.id, 0, i, "status"), null);
+    const boxOf = i => _liftEl(ex).querySelectorAll(".paper-set-row .paper-set-box")[i];
+    const end = _tapTouch(boxOf(0));
+    eq(status(0), "done", "set 1 ticked by the touch");
+    assert(end.defaultPrevented, "the touchend cancels the follow-up click (else it lands on a fresh box)");
+    eq(status(1), null, "set 2 untouched");
+    // A thumb that moved is scrolling the list, not ticking a set.
+    _touch(boxOf(1), "touchstart", 20, 20);
+    const moved = _touch(boxOf(1), "touchend", 20, 60);
+    eq(status(1), null, "a touch that moved 40px ticks nothing");
+    assert(!moved.defaultPrevented, "and leaves the scroll alone");
+    // A mouse click still toggles.
+    boxOf(1).click();
+    eq(status(1), "done", "a click ticks set 2");
+    boxOf(1).click();
+    eq(status(1), null, "a second click unticks it");
+  });
+
   // ---- Phase -> loading resolution ----
 
   t("getLoading falls back with the shape mkSets expects", () => {

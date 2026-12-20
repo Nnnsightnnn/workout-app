@@ -12012,6 +12012,14 @@ body[data-skin="paper"] .sheet .paper-menu-sheet button.paper-menu-item:active {
 // === Inlined from src/changelog.json ===
 const CHANGELOG = [
   {
+    "version": "0.38",
+    "date": "2026-12-20",
+    "title": "Ticking a set's box ticks that set",
+    "items": [
+      "On a phone, touching a set's box could tick the set below it as well, or tick and untick it so the touch seemed to do nothing, and sets you lifted could go unsaved. One touch now ticks exactly the set you touched. If you tick boxes rather than use Log set, sessions saved before this may be missing sets you did, or hold one you hadn't lifted yet."
+    ]
+  },
+  {
     "version": "0.37",
     "date": "2026-12-17",
     "title": "RPE is only what you give it",
@@ -14947,7 +14955,7 @@ function switchUser(id) {
 // VERSION
 // ============================================================
 const APP_VERSION = 23;
-const APP_BUILD = "76fdbb64";
+const APP_BUILD = "6a183ac1";
 const APP_DISPLAY_VERSION = "0." + APP_VERSION;
 
 
@@ -33382,22 +33390,35 @@ function paperWireSetRow(row, block, ex, bi, ei, setIdx, bw) {
     renderWorkoutScreen();
   }
 
-  // Checkbox tap → toggle done
+  // Swipe gestures: right → done, left → skipped (wired below)
+  let swStartX = 0, swStartY = 0, isSwiping = false;
+
+  // Checkbox tap → toggle done. On a touch screen it ticks on touchend, so
+  // that touchend must cancel the browser's follow-up click (F82). The tick
+  // redraws the list, and the click then landed on whatever box was under
+  // the finger: the same set's fresh box, unticking it so the touch looked
+  // dead, or, when the rows had moved up, the next set's, ticking a set not
+  // yet lifted. A touch that moved is a scroll, and a swipe is the row's to
+  // finish. Mouse clicks still toggle.
   const box = row.querySelector(".paper-set-box");
-  let boxTapped = false;
-  box.addEventListener("touchend", (e) => {
-    e.stopPropagation();
-    boxTapped = true;
-    toggleDone();
+  let boxX = 0, boxY = 0;
+  box.addEventListener("touchstart", (e) => {
+    boxX = e.touches[0].clientX;
+    boxY = e.touches[0].clientY;
   }, { passive: true });
+  box.addEventListener("touchend", (e) => {
+    if (isSwiping) return;
+    const t = e.changedTouches[0];
+    if (Math.abs(t.clientX - boxX) > 10 || Math.abs(t.clientY - boxY) > 10) return;
+    e.preventDefault();
+    e.stopPropagation();
+    toggleDone();
+  });
   box.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (boxTapped) { boxTapped = false; return; }
     toggleDone();
   });
 
-  // Swipe gestures: right → done, left → skipped
-  let swStartX = 0, swStartY = 0, isSwiping = false;
   row.addEventListener("touchstart", (e) => {
     if (!state.workoutStartedAt) return;
     swStartX = e.touches[0].clientX;
