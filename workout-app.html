@@ -12012,6 +12012,14 @@ body[data-skin="paper"] .sheet .paper-menu-sheet button.paper-menu-item:active {
 // === Inlined from src/changelog.json ===
 const CHANGELOG = [
   {
+    "version": "0.39",
+    "date": "2026-12-22",
+    "title": "Ticking a set starts your rest",
+    "items": [
+      "Log set has always started your rest timer, but ticking a set's box usually didn't. Now it does: tick the box and the rest in the bottom bar counts down, with the same beep at the end. If you ticked by mistake, untick the box and that rest stops."
+    ]
+  },
+  {
     "version": "0.38",
     "date": "2026-12-20",
     "title": "Ticking a set's box ticks that set",
@@ -14528,7 +14536,7 @@ let state = {
   currentDayId: 1,
   workoutStartedAt: null,
   sessionIntervalId: null,
-  restEndsAt: null, restTotal: 0, restIntervalId: null,
+  restEndsAt: null, restTotal: 0, restIntervalId: null, restSetKey: null,
   restActiveSec: 90,
   pendingExAdd: null,  // { blockId }
   sidebarOpen: false,
@@ -14955,7 +14963,7 @@ function switchUser(id) {
 // VERSION
 // ============================================================
 const APP_VERSION = 23;
-const APP_BUILD = "6a183ac1";
+const APP_BUILD = "b64f7ad8";
 const APP_DISPLAY_VERSION = "0." + APP_VERSION;
 
 
@@ -22653,7 +22661,9 @@ function _paintRestCells() {
   if (typeof paperPaintRestCells === "function") paperPaintRestCells();
 }
 
-function showHeaderRest(seconds) {
+// setKey is the status key of the set that earned this rest, so taking that
+// set back can end it.
+function showHeaderRest(seconds, setKey) {
   hideHeaderRest();
   // No rest (warm-ups, the first half of a superset) means go straight on:
   // no countdown, and no beep announcing a rest that never happened.
@@ -22663,6 +22673,7 @@ function showHeaderRest(seconds) {
   state.restEndsAt = Date.now() + seconds * 1000;
   state.restTotal = seconds;
   state.restActiveSec = seconds;
+  state.restSetKey = setKey || null;
 
   const pill = document.getElementById("restPill");
   const timeEl = document.getElementById("restPillTime");
@@ -22696,6 +22707,7 @@ function hideHeaderRest() {
   state.restIntervalId = null;
   _clearRestHideTimer();
   state.restEndsAt = null;
+  state.restSetKey = null;
   const pill = document.getElementById("restPill");
   pill.classList.remove("active", "done");
   _paintRestCells();
@@ -33376,15 +33388,20 @@ function paperRenderSetsTable(block, ex, bi, ei) {
 function paperWireSetRow(row, block, ex, bi, ei, setIdx, bw) {
   const statusKey = inputKey(block.id, ei, setIdx, "status");
 
+  // A set done by its box or a swipe starts its rest just as Log set does.
+  // It used to wait for the session clock, which is off by default, so a
+  // lifter who ticks boxes never got a countdown (F86). Taking the set back
+  // ends the rest it started, and leaves any other set's rest alone.
+  function restFor(done) {
+    if (done) showHeaderRest(paperRestSecFor(block, ex), statusKey);
+    else if (state.restSetKey === statusKey) hideHeaderRest();
+  }
+
   function toggleDone() {
     const wasDone = row.classList.contains("set-done");
     row.classList.remove("set-done", "set-skipped");
-    if (!wasDone) {
-      row.classList.add("set-done");
-      if (state.workoutStartedAt && typeof showHeaderRest === "function") {
-        showHeaderRest(paperRestSecFor(block, ex));
-      }
-    }
+    if (!wasDone) row.classList.add("set-done");
+    restFor(!wasDone);
     saveInput(statusKey, wasDone ? null : "done");
     if (navigator.vibrate) navigator.vibrate(10);
     renderWorkoutScreen();
@@ -33444,10 +33461,8 @@ function paperWireSetRow(row, block, ex, bi, ei, setIdx, bw) {
       if (dx > 60) {
         const was = row.classList.contains("set-done");
         row.classList.remove("set-done", "set-skipped");
-        if (!was) {
-          row.classList.add("set-done");
-          if (state.workoutStartedAt && typeof showHeaderRest === "function") showHeaderRest(paperRestSecFor(block, ex));
-        }
+        if (!was) row.classList.add("set-done");
+        restFor(!was);
         saveInput(statusKey, was ? null : "done");
         if (navigator.vibrate) navigator.vibrate(10);
         renderWorkoutScreen();
@@ -34422,7 +34437,7 @@ function paperBuildActionBar(day, block, activeExIdx, activeSetIdx, allDone, bi)
 
     const statusKey = inputKey(block.id, activeExIdx, activeSetIdx, "status");
     if (typeof saveInput === "function") saveInput(statusKey, "done");
-    if (typeof showHeaderRest === "function") showHeaderRest(restSec);
+    if (typeof showHeaderRest === "function") showHeaderRest(restSec, statusKey);
 
     // Vibration synced with bottom of button compress (~50ms in), not tap start.
     setTimeout(() => { if (navigator.vibrate) navigator.vibrate(15); }, 50);

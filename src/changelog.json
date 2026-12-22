@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.39",
+    "date": "2026-12-22",
+    "title": "Ticking a set starts your rest",
+    "items": [
+      "Log set has always started your rest timer, but ticking a set's box usually didn't. Now it does: tick the box and the rest in the bottom bar counts down, with the same beep at the end. If you ticked by mistake, untick the box and that rest stops."
+    ]
+  },
+  {
     "version": "0.38",
     "date": "2026-12-20",
     "title": "Ticking a set's box ticks that set",

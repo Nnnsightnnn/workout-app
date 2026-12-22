@@ -427,15 +427,20 @@ function paperRenderSetsTable(block, ex, bi, ei) {
 function paperWireSetRow(row, block, ex, bi, ei, setIdx, bw) {
   const statusKey = inputKey(block.id, ei, setIdx, "status");
 
+  // A set done by its box or a swipe starts its rest just as Log set does.
+  // It used to wait for the session clock, which is off by default, so a
+  // lifter who ticks boxes never got a countdown (F86). Taking the set back
+  // ends the rest it started, and leaves any other set's rest alone.
+  function restFor(done) {
+    if (done) showHeaderRest(paperRestSecFor(block, ex), statusKey);
+    else if (state.restSetKey === statusKey) hideHeaderRest();
+  }
+
   function toggleDone() {
     const wasDone = row.classList.contains("set-done");
     row.classList.remove("set-done", "set-skipped");
-    if (!wasDone) {
-      row.classList.add("set-done");
-      if (state.workoutStartedAt && typeof showHeaderRest === "function") {
-        showHeaderRest(paperRestSecFor(block, ex));
-      }
-    }
+    if (!wasDone) row.classList.add("set-done");
+    restFor(!wasDone);
     saveInput(statusKey, wasDone ? null : "done");
     if (navigator.vibrate) navigator.vibrate(10);
     renderWorkoutScreen();
@@ -495,10 +500,8 @@ function paperWireSetRow(row, block, ex, bi, ei, setIdx, bw) {
       if (dx > 60) {
         const was = row.classList.contains("set-done");
         row.classList.remove("set-done", "set-skipped");
-        if (!was) {
-          row.classList.add("set-done");
-          if (state.workoutStartedAt && typeof showHeaderRest === "function") showHeaderRest(paperRestSecFor(block, ex));
-        }
+        if (!was) row.classList.add("set-done");
+        restFor(!was);
         saveInput(statusKey, was ? null : "done");
         if (navigator.vibrate) navigator.vibrate(10);
         renderWorkoutScreen();
@@ -1473,7 +1476,7 @@ function paperBuildActionBar(day, block, activeExIdx, activeSetIdx, allDone, bi)
 
     const statusKey = inputKey(block.id, activeExIdx, activeSetIdx, "status");
     if (typeof saveInput === "function") saveInput(statusKey, "done");
-    if (typeof showHeaderRest === "function") showHeaderRest(restSec);
+    if (typeof showHeaderRest === "function") showHeaderRest(restSec, statusKey);
 
     // Vibration synced with bottom of button compress (~50ms in), not tap start.
     setTimeout(() => { if (navigator.vibrate) navigator.vibrate(15); }, 50);

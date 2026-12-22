@@ -1489,6 +1489,39 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     eq(status(1), null, "a second click unticks it");
   });
 
+  // ---- A ticked box starts its rest with the session clock off (2026-12-22, Director F86) ----
+  // Log set always started the set's rest; a box or a swipe only did with the
+  // session clock on, which is off by default, so a lifter who ticks boxes
+  // never got a countdown. The older checkbox test above runs with the clock
+  // on and could not see it.
+  t("set box: a tick starts the set's rest with the session clock off, and taking it back ends it", () => {
+    const { blk, ex, bi } = _planFixture("BoxRest", 0);
+    w.hideHeaderRest();
+    w.updateActiveProgram(p => {
+      p.program.find(d => d.id === w.state.currentDayId).blocks[bi].exercises[0].rest = 150;
+    });
+    w.openWorkout();
+    eq(w.state.workoutStartedAt, null, "the session clock is off, as it is by default");
+    const boxOf = i => _liftEl(ex).querySelectorAll(".paper-set-row .paper-set-box")[i];
+    const left = () => (w.state.restEndsAt ? Math.round((w.state.restEndsAt - Date.now()) / 1000) : null);
+    const cell = () => w.document.querySelector(".paper-action-bar .paper-action-rest");
+    try {
+      eq(left(), null, "no rest before a set is done");
+      _tapTouch(boxOf(0));
+      eq(left(), 150, "ticking set 1 starts its planned rest");
+      assert(/is-resting/.test(cell().className), "the bar shows it running");
+      _tapTouch(boxOf(0));
+      eq(w.getInput(w.inputKey(blk.id, 0, 0, "status"), null), null, "a second touch takes the tick back");
+      eq(left(), null, "and ends the rest that tick started");
+      assert(!/is-resting/.test(cell().className), "the bar is back to the rest length");
+      // Unticking an older set is a correction; the newest set's rest runs on.
+      _tapTouch(boxOf(0));
+      _tapTouch(boxOf(1));
+      _tapTouch(boxOf(0));
+      eq(left(), 150, "unticking set 1 leaves set 2's rest running");
+    } finally { w.hideHeaderRest(); }
+  });
+
   // ---- Phase -> loading resolution ----
 
   t("getLoading falls back with the shape mkSets expects", () => {
