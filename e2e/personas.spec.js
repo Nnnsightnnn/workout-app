@@ -1131,6 +1131,59 @@ test.describe("personas", () => {
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
+  // Regression (2026-12-22, Director F86): Log set started a set's rest, but
+  // ticking the set's box started one only with the session clock on, which
+  // is off by default, so a lifter who ticks boxes watched a still
+  // "Rest 2:30". A real touch on the box must start the countdown, and a
+  // second touch (a mistaken tick taken back) must end it.
+  test("rest: ticking a set's box starts its rest in the bar, and unticking it ends it", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = await P.instrument(page);
+    await P.seedUser(page, { name: "BoxRest", templateId: "upperlower4" });
+    await P.startToday(page);
+    const target = await page.evaluate(() => {
+      const blk = getCurrentDay().blocks.find(b => b.exercises.length && !b.exercises[0].isWarmup
+        && !(LIB_BY_ID[b.exercises[0].exId] || b.exercises[0]).bodyweight && paperRestSecFor(b, b.exercises[0]) > 0);
+      return { name: blk.exercises[0].name, blockId: blk.id, rest: paperRestSecFor(blk, blk.exercises[0]) };
+    });
+    expect(await page.evaluate(() => state.workoutStartedAt), "the session clock is off, as it is by default").toBeNull();
+    const box = page.locator(".paper-chapters-view .paper-exercise")
+      .filter({ has: page.locator(".paper-ex-name", { hasText: target.name }) }).locator(".paper-set-row .paper-set-box").first();
+    const status = () => page.evaluate(b => getInput(inputKey(b, 0, 0, "status"), null), target.blockId);
+    const cell = page.locator(".paper-action-bar .paper-action-rest");
+    const shown = async () => {
+      const m = /^(\d+):(\d\d)$/.exec((await cell.locator(".pa-rest-val").textContent() || "").trim());
+      return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    };
+    // The box clear of the bar and the page at rest before a touch (L-016).
+    const touchBox = async () => {
+      await box.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const barTop = document.querySelector(".paper-action-bar").getBoundingClientRect().top;
+        if (r.top < 140 || r.bottom > barTop - 12) window.scrollBy({ top: r.top - 300, behavior: "instant" });
+      });
+      await expect.poll(async () => {
+        const a = await page.evaluate(() => scrollY);
+        await page.waitForTimeout(150);
+        return a === await page.evaluate(() => scrollY);
+      }, "the page at rest").toBe(true);
+      await box.tap();
+    };
+
+    await touchBox();
+    await expect.poll(status, "set 1 ticked").toBe("done");
+    await expect(cell, "the rest is running").toHaveClass(/is-resting/);
+    expect(await page.evaluate(() => state.restTotal), "for the set's planned length").toBe(target.rest);
+    const first = await shown();
+    await expect.poll(shown, "and counts down").toBeLessThan(first);
+
+    await touchBox();
+    await expect.poll(status, "set 1 unticked").toBeNull();
+    await expect(cell, "the rest it started is over").not.toHaveClass(/is-resting/);
+    expect(await page.evaluate(() => state.restEndsAt), "no timer left to beep").toBeNull();
+    expect(errors, "page errors / console.error").toEqual([]);
+  });
+
   test.describe("program templates", () => {
     // "custom" has no stock program — the picker routes it to the program
     // builder, so it isn't a switchable/seedable template. "rp-hypertrophy"

@@ -64,10 +64,6 @@ The v21 migration replaced the single-active-slot per-user with `u.programs[]` +
 
 - **Old sessions keep PR counts from the old rule.** Since 2026-12-05 Finish counts a new best once (F62, closed below); sessions saved before then keep `prCount` and `isPR` as stored, until any past-session edit runs `recomputeAllIsPR`, which recounts every session. The Log's 30-day PR tile corrects itself as they age out. A one-time recount would rewrite stored data, so it is Kenny's call.
 
-## Noticed 12/20 — open
-
-- **A ticked box starts no rest unless the session clock runs.** Log set always starts the set's rest countdown (`24-paper-render.js`, the bar's log handler), but ticking a set's box or swiping it done starts it only when `state.workoutStartedAt` is set (Auto timer on, or a newcomer's first workout). With the default settings a lifter who ticks boxes sees "REST 2:30" and no countdown; the 12/20 cold read asked whether a rest had started.
-
 ## Noticed 12/17 — open
 
 - **Old sessions keep RPE 7 on every set.** Since 12/17 only a rating the lifter gives is saved (director F45, closed below); sessions saved before then carry the 7 the app filled in, and nothing can tell a chosen 7 from a filled one. Clearing them would rewrite stored logs, so it stays as is unless Kenny asks.
@@ -87,6 +83,8 @@ The v21 migration replaced the single-active-slot per-user with `u.programs[]` +
 - **Timed sets: what's left after the 12/12 timer.** The bar times an unloaded timed set (director F75), but a weighted timed set, a one-off workout's timed set and distance sets get no timer, and the review sheet and volume still treat seconds and metres as reps (director F71).
 
 ## Closed
+
+- ~~**A ticked box started no rest unless the session clock ran.**~~ Fixed 2026-12-22 (Director F86). Log set always started the set's rest, but a tick on the set's box (or a swipe) did only when `state.workoutStartedAt` was set (Auto timer on, or a newcomer's first workout), so with the default settings a lifter who ticks boxes saw "REST 2:30" and no countdown. `paperWireSetRow` (`24-paper-render.js`) now starts the rest on every tick, and unticking the set whose rest is running ends it (`state.restSetKey`, in memory only); another set's rest is left alone. Guarded by a jsdom test in `test-v3.js` ("set box: a tick starts ...") and a WebKit real-touch test in `e2e/personas.spec.js` ("rest: ticking a set's box ..."), which fail on the old build.
 
 - ~~**One touch on a set's checkbox ticked the wrong sets.**~~ Fixed 2026-12-20 (Director F82). The box ticked on a passive `touchend` in `paperWireSetRow` (`24-paper-render.js`), which couldn't cancel the browser's follow-up click. The tick redrew the list, and the click landed on whatever box was then under the finger: the same set's fresh box, so the touch ticked and unticked and looked dead, or, when the rows had moved up (the progression line goes after the first log), the next set's. In WebKit at phone size, four touches on a lift's four boxes left two ticked, and the session saved two of the four sets lifted, one of them ticked before it was lifted. The box now uses the same pattern as the 11/26 fix in `paperWireNumberTap`: a non-passive `touchend` that cancels the click, ignores a touch that moved (a scroll), and leaves a swipe to the row. Guarded by a jsdom test in `test-v3.js` ("set box: ...") and a WebKit real-touch test in `e2e/personas.spec.js` ("a touch on each set's box ..."), which fail on the old build.
 

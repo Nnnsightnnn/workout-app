@@ -117,7 +117,9 @@ function _paintRestCells() {
   if (typeof paperPaintRestCells === "function") paperPaintRestCells();
 }
 
-function showHeaderRest(seconds) {
+// setKey is the status key of the set that earned this rest, so taking that
+// set back can end it.
+function showHeaderRest(seconds, setKey) {
   hideHeaderRest();
   // No rest (warm-ups, the first half of a superset) means go straight on:
   // no countdown, and no beep announcing a rest that never happened.
@@ -127,6 +129,7 @@ function showHeaderRest(seconds) {
   state.restEndsAt = Date.now() + seconds * 1000;
   state.restTotal = seconds;
   state.restActiveSec = seconds;
+  state.restSetKey = setKey || null;
 
   const pill = document.getElementById("restPill");
   const timeEl = document.getElementById("restPillTime");
@@ -160,6 +163,7 @@ function hideHeaderRest() {
   state.restIntervalId = null;
   _clearRestHideTimer();
   state.restEndsAt = null;
+  state.restSetKey = null;
   const pill = document.getElementById("restPill");
   pill.classList.remove("active", "done");
   _paintRestCells();
