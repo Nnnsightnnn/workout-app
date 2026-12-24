@@ -1438,7 +1438,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
       for (let i = 0; i < (e.sets || 1); i++) w.saveInput(w.inputKey(b.id, ei, i, "status"), "done");
     }));
     w.renderWorkoutScreen();
-    const pick = plan === 5 ? 3 : 5;
+    const pick = plan - 1;
     const bar = () => w.document.querySelector(".paper-action-bar");
     eq(bar().querySelector(".pa-label-lift").textContent, ex.name, "the bar is on the lift");
     _tapTouch(_liftEl(ex).querySelector('.paper-set-row [data-field="r"]'));
@@ -1459,6 +1459,61 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     w.hideHeaderRest();
     w.finishWorkout();
     eq(_savedReps(ex)[0], pick + 1, "set 1 saved at the edited reps");
+  });
+
+  // ---- The bar's reps are a control (2026-12-24, Director F51) ----
+  // The bar gave weight a stepper but showed reps as plain text, so a missed
+  // set meant finding the number on its row, and the picker's fixed list had
+  // no 4, 6 or 7.
+  const _toLift = (day, bi) => {
+    day.blocks.slice(0, bi).forEach(b => b.exercises.forEach((e, ei) => {
+      for (let i = 0; i < (e.sets || 1); i++) w.saveInput(w.inputKey(b.id, ei, i, "status"), "done");
+    }));
+    w.renderWorkoutScreen();
+  };
+  const _pills = () => [..._popover().querySelectorAll(".inline-edit-pill")].map(p => Number(p.textContent));
+
+  t("bar reps: a touch opens the picker for the set being logged, and only that set changes", () => {
+    const { day, blk, bi, ex, plan } = _planFixture("BarReps", 2);
+    w.openWorkout();
+    _toLift(day, bi);
+    const btn = () => w.document.querySelector(".paper-action-bar .pa-reps-btn");
+    assert(btn(), "the bar's reps are a button");
+    const end = _tapTouch(btn());
+    assert(_popover(), "a touch opens the picker");
+    assert(end.defaultPrevented, "and cancels the click that would close it");
+    [plan - 2, plan - 1, plan, plan + 1, plan + 2].forEach(n =>
+      assert(_pills().includes(n), `${n} is one touch away from a plan of ${plan}`));
+    [..._popover().querySelectorAll(".inline-edit-pill")].find(p => p.textContent === String(plan - 2)).click();
+    assert(!_popover(), "the pick closes it");
+    eq(btn().textContent, (plan - 2) + " reps", "the bar names the pick");
+    eq(_rowReps(ex)[0], (plan - 2) + " reps", "so does set 1's row");
+    eq(_rowReps(ex)[1], plan + " reps", "set 2 keeps the plan");
+    // Just after Log set the old bar is still up: a touch must not reopen
+    // the set that was just logged.
+    const stale = btn();
+    w.document.querySelector(".paper-action-bar .paper-action-log").click();
+    _tapTouch(stale);
+    assert(!_popover(), "the bar's reps are inert until the next set is up");
+    w.renderWorkoutScreen();
+    eq(btn().textContent, plan + " reps", "the next set comes up at the plan");
+    w.hideHeaderRest();
+    w.finishWorkout();
+    eq(_savedReps(ex)[0], plan - 2, "set 1 saved at the pick");
+  });
+
+  t("bar reps: low plans never offer 0, and timed or distance sets stay plain text", () => {
+    eq(w.repsNear(2).join(","), "1,2,3,4,5,6,7,8", "choices near 2");
+    eq(w.repsNear(20).join(","), "16,17,18,19,20,21,22,23", "choices near 20");
+    const { day } = _planFixture("BarRepsUnits", 2);
+    w.openWorkout();
+    const bar = extra => {
+      const ex = Object.assign(w.mkSets(w.LIB_BY_ID.backsquat, { sets: 2, reps: 5, rest: 90 }), extra);
+      return w.paperBuildActionBar(day, { id: "x", exercises: [ex] }, 0, 0, false, 0);
+    };
+    assert(bar({}).querySelector(".pa-reps-btn"), "reps are a button");
+    assert(!bar({ isTime: true }).querySelector(".pa-reps-btn"), "seconds are not");
+    assert(!bar({ isDistance: true }).querySelector(".pa-reps-btn"), "metres are not");
   });
 
   // ---- A touch on a set's box ticks that set once (2026-12-20, Director F82) ----

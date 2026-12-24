@@ -10344,6 +10344,38 @@ body[data-skin="paper"] .pa-label-reps {
   flex: 0 0 auto;
   white-space: nowrap;
 }
+/* The reps are a control: boxed like the weight's − and +, with a small
+   chevron, since a box alone read as part of the title. The negative margin
+   keeps the bar's height, and ::after makes the touch area 44px. */
+body[data-skin="paper"] .pa-reps-btn {
+  position: relative;
+  margin: -4px 0;
+  padding: 3px 20px 3px 7px;
+  border: 1.2px solid var(--paper-ink);
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+body[data-skin="paper"] .pa-reps-btn::before {
+  content: "";
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border: solid var(--paper-ink);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+body[data-skin="paper"] .pa-reps-btn::after {
+  content: "";
+  position: absolute;
+  inset: -10px -6px;
+}
+body[data-skin="paper"] .pa-reps-btn:active {
+  background: var(--paper-marker-soft);
+}
 body[data-skin="paper"] .has-lift .pa-label-target {
   flex: 0 0 auto;
   white-space: nowrap;

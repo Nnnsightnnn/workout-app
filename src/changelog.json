@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.40",
+    "date": "2026-12-24",
+    "title": "Say how many reps you got, from the bar",
+    "items": [
+      "The reps in the bottom bar are now a button. If you got fewer or more than planned, tap the number, pick what you did, then Log set. The picker, there and on a set's own row, now offers the numbers around your plan, so 4 or 7 is one tap where it used to take several."
+    ]
+  },
+  {
     "version": "0.39",
     "date": "2026-12-22",
     "title": "Ticking a set starts your rest",
