@@ -10557,6 +10557,38 @@ body[data-skin="paper"] .pa-label-reps {
   flex: 0 0 auto;
   white-space: nowrap;
 }
+/* The reps are a control: boxed like the weight's − and +, with a small
+   chevron, since a box alone read as part of the title. The negative margin
+   keeps the bar's height, and ::after makes the touch area 44px. */
+body[data-skin="paper"] .pa-reps-btn {
+  position: relative;
+  margin: -4px 0;
+  padding: 3px 20px 3px 7px;
+  border: 1.2px solid var(--paper-ink);
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+body[data-skin="paper"] .pa-reps-btn::before {
+  content: "";
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border: solid var(--paper-ink);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+body[data-skin="paper"] .pa-reps-btn::after {
+  content: "";
+  position: absolute;
+  inset: -10px -6px;
+}
+body[data-skin="paper"] .pa-reps-btn:active {
+  background: var(--paper-marker-soft);
+}
 body[data-skin="paper"] .has-lift .pa-label-target {
   flex: 0 0 auto;
   white-space: nowrap;
@@ -12011,6 +12043,14 @@ body[data-skin="paper"] .sheet .paper-menu-sheet button.paper-menu-item:active {
 
 // === Inlined from src/changelog.json ===
 const CHANGELOG = [
+  {
+    "version": "0.40",
+    "date": "2026-12-24",
+    "title": "Say how many reps you got, from the bar",
+    "items": [
+      "The reps in the bottom bar are now a button. If you got fewer or more than planned, tap the number, pick what you did, then Log set. The picker, there and on a set's own row, now offers the numbers around your plan, so 4 or 7 is one tap where it used to take several."
+    ]
+  },
   {
     "version": "0.39",
     "date": "2026-12-22",
@@ -14963,7 +15003,7 @@ function switchUser(id) {
 // VERSION
 // ============================================================
 const APP_VERSION = 23;
-const APP_BUILD = "b64f7ad8";
+const APP_BUILD = "5953f0db";
 const APP_DISPLAY_VERSION = "0." + APP_VERSION;
 
 
@@ -19272,6 +19312,15 @@ function openValuePopover(anchorEl, opts) {
   requestAnimationFrame(() => pop.classList.add("active"));
 }
 
+// The reps offered for a set: the eight around the number it shows. A set
+// that misses or beats the plan does it by one or two, and the old fixed
+// list (1, 3, 5, 8, 10, 12, 15, 20) had no 4, 6 or 7, so those took the
+// stepper and a tap to close (F51).
+function repsNear(n) {
+  const from = Math.max(1, Math.round(Number(n) || 0) - 4);
+  return Array.from({ length: 8 }, (_, i) => from + i);
+}
+
 function openInlineEditor(anchorEl, field, block, ex, bi, ei, setIdx, bw) {
   const lib = LIB_BY_ID[ex.exId] || ex;
   const last = getLastSetsFor(ex.exId || ex.name);
@@ -19304,7 +19353,7 @@ function openInlineEditor(anchorEl, field, block, ex, bi, ei, setIdx, bw) {
     step = ex.isTime ? 5 : ex.isDistance ? 10 : 1;
     label = ex.isTime ? "Time (sec)" : ex.isDistance ? "Distance (m)" : "Reps";
     unitLabel = ex.isTime ? "s" : ex.isDistance ? "m" : "reps";
-    commonVals = ex.isTime ? [15, 30, 45, 60, 90, 120] : ex.isDistance ? [50, 100, 200, 400, 800, 1000] : [1, 3, 5, 8, 10, 12, 15, 20];
+    commonVals = ex.isTime ? [15, 30, 45, 60, 90, 120] : ex.isDistance ? [50, 100, 200, 400, 800, 1000] : repsNear(curVal);
   }
 
   openValuePopover(anchorEl, {
@@ -34149,12 +34198,31 @@ function paperBuildSetTimerCell(block, ei, si, secs) {
 // ── What the bar is logging ────────────────────────────────────
 // The bar used to say only "set 1 of 4": no lift, no reps, while the row it
 // logs was usually off screen. It names both now. `reps` is the number the
-// active row shows, which is what Log set records.
-function paperBarSetLabel(ex, reps, setIdx, totalSets) {
-  const repsHtml = (reps != null && reps !== "")
-    ? `<span class="pa-label-reps">${escapeHtml(paperAmountText(ex, reps))}</span>` : "";
+// active row shows, which is what Log set records. With `canEdit` the reps
+// are a button (paperWireBarReps).
+function paperBarSetLabel(ex, reps, setIdx, totalSets, canEdit) {
+  const amount = escapeHtml(paperAmountText(ex, reps));
+  const repsHtml = (reps == null || reps === "") ? ""
+    : canEdit ? `<button type="button" class="pa-label-reps pa-reps-btn" aria-label="Change reps, ${amount}">${amount}</button>`
+    : `<span class="pa-label-reps">${amount}</span>`;
   return `<span class="pa-label-lift">${escapeHtml(ex.name || "")}</span>${repsHtml}`
     + `<span class="pa-label-target">set ${setIdx + 1} of ${totalSets}</span>`;
+}
+
+// The bar's reps open the row's own editor for the set about to be logged,
+// just above the thumb. They were plain text: a set that missed the plan
+// meant finding the number up on its row, which doesn't look tappable, or
+// letting Log set save the planned reps (F51).
+function paperWireBarReps(bar, block, ex, exIdx, setIdx, bw) {
+  const btn = bar.querySelector(".pa-reps-btn");
+  if (!btn) return;
+  paperWireNumberTap(btn, () => {
+    // Between a tap on Log set and the redraw, the bar still shows the set
+    // just logged. A touch then would edit that one, not the next.
+    const log = bar.querySelector(".paper-action-log");
+    if (log && log.disabled) return;
+    openInlineEditor(btn, "r", block, ex, null, exIdx, setIdx, bw);
+  });
 }
 
 // ── List view follows the set being logged ─────────────────────
@@ -34267,9 +34335,10 @@ function paperBuildActionBar(day, block, activeExIdx, activeSetIdx, allDone, bi)
       ? getInput(inputKey(block.id, activeExIdx, activeSetIdx, "r"), defR) : defR;
     barAmount = reps;
     lbl.classList.add("has-lift");
-    lbl.innerHTML = paperBarSetLabel(ex, reps, activeSetIdx, ex.sets || 3);
+    lbl.innerHTML = paperBarSetLabel(ex, reps, activeSetIdx, ex.sets || 3, !ex.isTime && !ex.isDistance);
   }
   bar.appendChild(lbl);
+  paperWireBarReps(bar, block, ex, activeExIdx, activeSetIdx, bw);
 
   const row = document.createElement("div");
   row.className = "paper-action-row";

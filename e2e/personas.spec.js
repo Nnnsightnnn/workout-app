@@ -471,7 +471,7 @@ test.describe("personas", () => {
         && !(LIB_BY_ID[b.exercises[0].exId] || b.exercises[0]).bodyweight && Number(b.exercises[0].reps) > 0);
       return { name: blk.exercises[0].name, blockId: blk.id, plan: Number(blk.exercises[0].reps) };
     });
-    const pick = target.plan === 5 ? 3 : 5;
+    const pick = target.plan - 1;
     const input = field => page.evaluate(([b, f]) => getInput(inputKey(b, 0, 0, f), null), [target.blockId, field]);
     const row = () => page.locator(".paper-chapters-view .paper-exercise")
       .filter({ has: page.locator(".paper-ex-name", { hasText: target.name }) }).locator(".paper-set-row").first();
@@ -500,6 +500,74 @@ test.describe("personas", () => {
     await expect(popover, "a touch beside the editor closes it").toHaveCount(0);
     await expect(row().locator(".paper-set-weight")).toHaveText(`${w0 + 5} lb`);
     expect(await input("w"), "set 1's weight").toBe(w0 + 5);
+    expect(errors, "page errors / console.error").toEqual([]);
+  });
+
+  // Regression (2026-12-24, Director F51): the bar had no way to change reps.
+  // Real touches: miss the plan by two, say so from the bar, log, and the set
+  // is saved at the reps lifted. The picker opens clear of the bar, which
+  // names the set, and the control is big enough for a thumb.
+  test("list view: a missed set's reps are changed from the bar in one pick", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = await P.instrument(page);
+    await P.seedUser(page, { name: "BarReps", templateId: "upperlower4" });
+    await P.startToday(page);
+    // Log set through the warm-up until a loaded lift done for reps is up.
+    const active = () => page.evaluate(() => {
+      const day = getCurrentDay(), a = paperFindDayActiveSet(day);
+      const blk = day.blocks[a.bi], ex = blk.exercises[a.exIdx], lib = LIB_BY_ID[ex.exId] || ex;
+      const row = document.querySelector(".paper-focus-active-set");
+      const up = !!row && row.closest(".paper-exercise").querySelector(".paper-ex-name").textContent.trim() === ex.name
+        && Number(row.dataset.setIdx) === a.setIdx && !document.querySelector(".paper-action-log").disabled;
+      return { up, ready: !lib.bodyweight && !ex.isTime && !ex.isDistance, key: [blk.id, a.exIdx, a.setIdx].join("|"),
+        plan: Number(ex.reps), exId: ex.exId || ex.name };
+    });
+    await expect.poll(async () => (await active()).up, { message: "a set is up after Start" }).toBe(true);
+    let a = await active();
+    for (let i = 0; i < 20 && !a.ready; i++) {
+      const was = a.key;
+      await page.locator(".paper-action-log").tap();
+      await expect.poll(async () => { const x = await active(); return x.up && x.key !== was; },
+        { message: `the set after ${was} is up` }).toBe(true);
+      a = await active();
+    }
+    expect(a.ready, "a loaded lift is up").toBe(true);
+    let y = -1;
+    await expect.poll(async () => { const was = y; y = await page.evaluate(() => scrollY); return was === y; },
+      { message: "the page is at rest", intervals: [150] }).toBe(true);
+
+    const btn = page.locator(".paper-action-bar .pa-reps-btn");
+    await expect(btn).toHaveText(`${a.plan} reps`);
+    // The touch area, box and all, is 44px tall and stays off the weight's − and +.
+    const reach = await btn.evaluate(el => {
+      const r = el.getBoundingClientRect(), x = r.left + r.width / 2, c = r.top + r.height / 2;
+      const hits = dy => document.elementFromPoint(x, c + dy) === el;
+      return { up: hits(-21), down: hits(21), plus: document.querySelector(".pa-weight-plus").getBoundingClientRect().top - (c + 22) };
+    });
+    expect(reach.up && reach.down, "a thumb 21px above or below the middle still lands on it").toBe(true);
+    expect(reach.plus, "and it ends above the weight's +").toBeGreaterThan(0);
+
+    await btn.tap();
+    const popover = page.locator(".inline-edit-popover");
+    await page.waitForTimeout(300);
+    await expect(popover, "the picker is open 300ms after the touch").toBeVisible();
+    const pop = await popover.boundingBox();
+    const label = await page.locator(".paper-action-bar .pa-label-lift").boundingBox();
+    expect(pop.y, "the picker is on screen").toBeGreaterThanOrEqual(0);
+    expect(pop.y + pop.height, "and leaves the bar's lift, reps and set in view").toBeLessThan(label.y);
+    const pick = a.plan - 2;
+    await popover.locator(".inline-edit-pill", { hasText: new RegExp(`^${pick}$`) }).tap();
+    await expect(popover, "one pick closes it").toHaveCount(0);
+    await expect(btn).toHaveText(`${pick} reps`);
+    await page.locator(".paper-action-log").tap();
+    await expect.poll(async () => { const x = await active(); return x.up && x.key !== a.key; },
+      { message: "the next set is up" }).toBe(true);
+    await page.locator(".paper-action-exit").tap();
+    await page.locator("#exitWorkoutConfirm").tap();
+    await page.waitForFunction(() => !getDraft());
+    const saved = await page.evaluate(id => userData().sessions.slice(-1)[0].sets
+      .filter(x => x.exId === id).map(x => x.reps), a.exId);
+    expect(saved, "the saved set").toEqual([pick]);
     expect(errors, "page errors / console.error").toEqual([]);
   });
 

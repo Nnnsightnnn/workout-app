@@ -1188,12 +1188,31 @@ function paperBuildSetTimerCell(block, ei, si, secs) {
 // ── What the bar is logging ────────────────────────────────────
 // The bar used to say only "set 1 of 4": no lift, no reps, while the row it
 // logs was usually off screen. It names both now. `reps` is the number the
-// active row shows, which is what Log set records.
-function paperBarSetLabel(ex, reps, setIdx, totalSets) {
-  const repsHtml = (reps != null && reps !== "")
-    ? `<span class="pa-label-reps">${escapeHtml(paperAmountText(ex, reps))}</span>` : "";
+// active row shows, which is what Log set records. With `canEdit` the reps
+// are a button (paperWireBarReps).
+function paperBarSetLabel(ex, reps, setIdx, totalSets, canEdit) {
+  const amount = escapeHtml(paperAmountText(ex, reps));
+  const repsHtml = (reps == null || reps === "") ? ""
+    : canEdit ? `<button type="button" class="pa-label-reps pa-reps-btn" aria-label="Change reps, ${amount}">${amount}</button>`
+    : `<span class="pa-label-reps">${amount}</span>`;
   return `<span class="pa-label-lift">${escapeHtml(ex.name || "")}</span>${repsHtml}`
     + `<span class="pa-label-target">set ${setIdx + 1} of ${totalSets}</span>`;
+}
+
+// The bar's reps open the row's own editor for the set about to be logged,
+// just above the thumb. They were plain text: a set that missed the plan
+// meant finding the number up on its row, which doesn't look tappable, or
+// letting Log set save the planned reps (F51).
+function paperWireBarReps(bar, block, ex, exIdx, setIdx, bw) {
+  const btn = bar.querySelector(".pa-reps-btn");
+  if (!btn) return;
+  paperWireNumberTap(btn, () => {
+    // Between a tap on Log set and the redraw, the bar still shows the set
+    // just logged. A touch then would edit that one, not the next.
+    const log = bar.querySelector(".paper-action-log");
+    if (log && log.disabled) return;
+    openInlineEditor(btn, "r", block, ex, null, exIdx, setIdx, bw);
+  });
 }
 
 // ── List view follows the set being logged ─────────────────────
@@ -1306,9 +1325,10 @@ function paperBuildActionBar(day, block, activeExIdx, activeSetIdx, allDone, bi)
       ? getInput(inputKey(block.id, activeExIdx, activeSetIdx, "r"), defR) : defR;
     barAmount = reps;
     lbl.classList.add("has-lift");
-    lbl.innerHTML = paperBarSetLabel(ex, reps, activeSetIdx, ex.sets || 3);
+    lbl.innerHTML = paperBarSetLabel(ex, reps, activeSetIdx, ex.sets || 3, !ex.isTime && !ex.isDistance);
   }
   bar.appendChild(lbl);
+  paperWireBarReps(bar, block, ex, activeExIdx, activeSetIdx, bw);
 
   const row = document.createElement("div");
   row.className = "paper-action-row";

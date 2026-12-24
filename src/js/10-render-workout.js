@@ -1968,6 +1968,15 @@ function openValuePopover(anchorEl, opts) {
   requestAnimationFrame(() => pop.classList.add("active"));
 }
 
+// The reps offered for a set: the eight around the number it shows. A set
+// that misses or beats the plan does it by one or two, and the old fixed
+// list (1, 3, 5, 8, 10, 12, 15, 20) had no 4, 6 or 7, so those took the
+// stepper and a tap to close (F51).
+function repsNear(n) {
+  const from = Math.max(1, Math.round(Number(n) || 0) - 4);
+  return Array.from({ length: 8 }, (_, i) => from + i);
+}
+
 function openInlineEditor(anchorEl, field, block, ex, bi, ei, setIdx, bw) {
   const lib = LIB_BY_ID[ex.exId] || ex;
   const last = getLastSetsFor(ex.exId || ex.name);
@@ -2000,7 +2009,7 @@ function openInlineEditor(anchorEl, field, block, ex, bi, ei, setIdx, bw) {
     step = ex.isTime ? 5 : ex.isDistance ? 10 : 1;
     label = ex.isTime ? "Time (sec)" : ex.isDistance ? "Distance (m)" : "Reps";
     unitLabel = ex.isTime ? "s" : ex.isDistance ? "m" : "reps";
-    commonVals = ex.isTime ? [15, 30, 45, 60, 90, 120] : ex.isDistance ? [50, 100, 200, 400, 800, 1000] : [1, 3, 5, 8, 10, 12, 15, 20];
+    commonVals = ex.isTime ? [15, 30, 45, 60, 90, 120] : ex.isDistance ? [50, 100, 200, 400, 800, 1000] : repsNear(curVal);
   }
 
   openValuePopover(anchorEl, {
