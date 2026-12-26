@@ -87,41 +87,22 @@ function injectLinearProgressionHint(wrap, ex, block, ei) {
     lastSets.every(s => Number(s.weight) === lastWeight && (Number(s.reps) || 0) >= prescribedReps);
   if (!cleanSweep) return;
 
-  // Don't bump if the user has already entered a higher weight
-  // for set 1 in this session (they're clearly ahead of us).
-  const set1Key = (typeof inputKey === "function") ? inputKey(block.id, ei, 0, "w") : null;
-  const set1Cur = set1Key ? Number(getInput(set1Key, lastWeight)) : lastWeight;
-  if (set1Cur > lastWeight) return;
-
-  // The guess is for the lift's first set. Once any set of it is logged or
-  // skipped the lifter has chosen a weight, and Apply would only reach the
-  // sets after it, so the line goes away.
+  // The guess is for the lift's first set: the offer stands until the lifter
+  // has gone heavier themselves, has said set 1 fell short of the plan's
+  // reps (Apply would then save those reps at a weight they didn't lift), or
+  // has logged or skipped any set of the lift.
+  const set1 = (f, def) => (typeof inputKey === "function")
+    ? Number(getInput(inputKey(block.id, ei, 0, f), def)) : def;
   const statusOf = s => (typeof inputKey === "function")
     ? getInput(inputKey(block.id, ei, s, "status"), null) : null;
+  let open = set1("w", lastWeight) <= lastWeight && set1("r", prescribedReps) >= prescribedReps;
   for (let s = 0; s < numSets; s++) {
     const st = statusOf(s);
-    if (st === "done" || st === "skipped") return;
+    if (st === "done" || st === "skipped") open = false;
   }
 
-  const bump = state.unit === "lbs" ? 5 : 2.5;
-  const newWeight = lastWeight + bump;
-  const unitLbl = state.unit === "kg" ? "kg" : "lb";
-
-  // Names the weight that went clean and marks the new one as a try. It
-  // read "Last week clean 140 lbs", which a lifter took as "last time I did
-  // 140" right above "last: 135x8" (blind read, 2026-11-24); and the last
-  // session may be weeks back, not a week.
-  const chip = document.createElement("div");
-  chip.className = "lp-hint-chip";
-  chip.innerHTML =
-    '<span class="lp-hint-icon">↑</span>' +
-    '<span class="lp-hint-text"><span class="lp-hint-label">All clean at ' + lastWeight + ' &middot; try</span>' +
-    ' <strong>' + newWeight + ' ' + unitLbl + '</strong></span>' +
-    '<button class="lp-hint-apply" type="button">Apply</button>';
-
-  const applyBtn = chip.querySelector(".lp-hint-apply");
-  applyBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
+  const newWeight = lastWeight + (state.unit === "lbs" ? 5 : 2.5);
+  wrap.insertBefore(buildProgressionLine("All clean last time", newWeight, open, () => {
     if (typeof inputKey !== "function" || typeof saveInput !== "function") return;
     // Never rewrite a set already logged or skipped (the same rule as the
     // bar's stepper since F19).
@@ -134,7 +115,28 @@ function injectLinearProgressionHint(wrap, ex, block, ei) {
     // No toast: the rows and the bar change to the new weight where the
     // lifter is looking; a toast at the top of the screen was out of sight.
     if (typeof renderWorkoutScreen === "function") renderWorkoutScreen();
-  });
+  }), wrap.firstChild);
+}
 
-  wrap.insertBefore(chip, wrap.firstChild);
+// The line over a lift's sets, shared by straight sets and reverse pyramid:
+// what happened last time, and while `open`, the heavier weight with Apply.
+// It says "last time" because without it four readers of four took "All clean
+// at 140 · try 145" as a verdict on the set they had just missed (F88).
+// Once the offer is over the line is hidden, not removed: when it went,
+// every row jumped up 49px under the thumb and a second touch on box 1
+// ticked set 2 (F87). Left showing "All clean last time", two readers of
+// two called it old news that could be about the set they had just missed.
+function buildProgressionLine(fact, newWeight, open, onApply) {
+  const chip = document.createElement("div");
+  chip.className = "lp-hint-chip" + (open ? "" : " is-settled");
+  chip.innerHTML =
+    '<span class="lp-hint-icon">&uarr;</span>' +
+    '<span class="lp-hint-text"><span class="lp-hint-label">' + fact + ' &middot; try</span>' +
+    ' <strong>' + newWeight + ' ' + (state.unit === "kg" ? "kg" : "lb") + '</strong></span>' +
+    '<button class="lp-hint-apply" type="button"' + (open ? "" : " disabled") + '>Apply</button>';
+  chip.querySelector(".lp-hint-apply").addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (open) onApply();
+  });
+  return chip;
 }

@@ -11083,6 +11083,7 @@ body[data-skin="paper"] .lp-hint-chip .lp-hint-icon {
 }
 body[data-skin="paper"] .lp-hint-chip .lp-hint-label {
   font-family: var(--paper-form);
+  letter-spacing: 0.10em; /* "last time" has to fit beside Apply at 390px */
   color: var(--paper-ink-faint);
 }
 body[data-skin="paper"] .lp-hint-chip .lp-hint-text {
@@ -11105,6 +11106,10 @@ body[data-skin="paper"] .lp-hint-chip .lp-hint-apply {
   letter-spacing: 0.12em;
   transform: rotate(-1deg);
 }
+/* The offer is over (a set logged, or the lifter went heavier or fell
+   short). Hidden, never display:none, so its space stays and the rows
+   below don't move under a thumb. */
+body[data-skin="paper"] .lp-hint-chip.is-settled { visibility: hidden; }
 /* History log tag for rpt sessions — ink, not red, to read quieter
    than the ad-hoc tag it shares chrome with. */
 body[data-skin="paper"] .log-entry-rpt-tag {

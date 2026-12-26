@@ -1344,29 +1344,68 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     assert(ex, "fixture lift");
   });
 
-  t("progression line: drawn after a clean session, Apply sets the heavier weight, gone once a set is logged", () => {
+  const _offers = (line) => !line.classList.contains("is-settled") && !line.querySelector(".lp-hint-apply").disabled;
+
+  t("progression line: drawn after a clean session, Apply sets the heavier weight, the offer ends but the line stays", () => {
     const { ex, plan } = _planFixture("PlanHint", 2);
     w.openWorkout();
     const chip = _liftEl(ex).querySelector(".lp-hint-chip");
     assert(chip, "the line is drawn above the sets");
     assert(/140 lb/.test(chip.textContent), `it names the weight: "${chip.textContent.trim()}"`);
+    assert(/last time/i.test(chip.textContent), `it says it means last time: "${chip.textContent.trim()}"`);
+    assert(_offers(chip), "Apply is offered before set 1");
     eq(_rowWeights(ex)[0], "135 lb", "rows keep last time's weight until Apply");
     chip.querySelector(".lp-hint-apply").click();
     eq(_rowWeights(ex).join(" | "), Array(ex.sets).fill("140 lb").join(" | "), "rows after Apply");
     eq(_rowReps(ex)[0], plan + " reps", "Apply leaves the reps alone");
-    assert(!_liftEl(ex).querySelector(".lp-hint-chip"), "the line goes once taken");
+    const taken = _liftEl(ex).querySelector(".lp-hint-chip");
+    assert(taken && !_offers(taken), "once taken the line keeps its space and offers nothing");
 
     // A set already logged: the lifter chose a weight; no line.
     const f2 = _planFixture("PlanHintLogged", 2);
     w.openWorkout();
     w.saveInput(w.inputKey(f2.blk.id, 0, 0, "status"), "done");
     w.renderWorkoutScreen();
-    assert(!_liftEl(f2.ex).querySelector(".lp-hint-chip"), "no line once a set of the lift is logged");
+    const logged = _liftEl(f2.ex).querySelector(".lp-hint-chip");
+    assert(logged && !_offers(logged), "once a set is logged the line keeps its space and offers nothing");
+    logged.querySelector(".lp-hint-apply").disabled = false;
+    logged.querySelector(".lp-hint-apply").click();
+    eq(_rowWeights(f2.ex).join(" | "), Array(f2.ex.sets).fill("135 lb").join(" | "), "a settled line changes no weight");
+
+    // Set 1's reps put below the plan, not logged yet: no "go heavier".
+    const f4 = _planFixture("PlanHintShort", 2);
+    w.openWorkout();
+    w.saveInput(w.inputKey(f4.blk.id, 0, 0, "r"), f4.plan - 2);
+    w.renderWorkoutScreen();
+    assert(!_offers(_liftEl(f4.ex).querySelector(".lp-hint-chip")), "no offer once set 1 fell short");
+    w.saveInput(w.inputKey(f4.blk.id, 0, 0, "r"), f4.plan);
+    w.renderWorkoutScreen();
+    assert(_offers(_liftEl(f4.ex).querySelector(".lp-hint-chip")), "back at the plan, the offer is back");
 
     // Last time a set fell short of today's reps: no heavier weight offered.
     const f3 = _planFixture("PlanHintMissed", -1);
     w.openWorkout();
     assert(!_liftEl(f3.ex).querySelector(".lp-hint-chip"), "no line after a session with missed reps");
+  });
+
+  // F89: Apply stayed on offer after the top set was logged and rewrote it.
+  t("progression line, reverse pyramid: says last time, and never rewrites a logged top set", () => {
+    const { ex, blk, plan } = _planFixture("RptHint", 0);
+    w.updateActiveProgram(entry => {
+      const e2 = entry.program.flatMap(d => d.blocks).find(b => b.id === blk.id).exercises[0];
+      e2.scheme = { type: "rpt", topRepsMin: Math.max(1, plan - 2), topRepsMax: plan, dropPct: 10, repAdd: 1 };
+    });
+    w.openWorkout();
+    const line = () => _liftEl(ex).querySelector(".rpt-hint-chip");
+    assert(line() && _offers(line()), "the offer is there before the top set");
+    assert(/last time/i.test(line().textContent) && /140 lb/.test(line().textContent), `it reads "${line().textContent.trim()}"`);
+    const key = f => w.inputKey(blk.id, 0, 0, f);
+    w.saveInput(key("w"), 135);
+    w.saveInput(key("status"), "done");
+    w.renderWorkoutScreen();
+    line().querySelector(".lp-hint-apply").click();
+    eq(Number(w.getDraft().inputs[key("w")]), 135, "the logged top set keeps its weight");
+    assert(!_offers(line()), "nothing is offered once the top set is logged");
   });
 
   t("addTrainingDay: appends a blockless day and renders an empty state", () => {
