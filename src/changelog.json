@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.41",
+    "date": "2026-12-26",
+    "title": "Your sets stay put when you log one",
+    "items": [
+      "After a session where you hit every rep, a line above the sets offers a heavier weight. It now says it means last time, and once you log a set, take the weight or come up short, the offer goes away without the sets below jumping up under your thumb.",
+      "On reverse pyramid lifts, Apply stayed there after you had logged your top set, and touching it changed the weight you had just logged. It no longer can."
+    ]
+  },
+  {
     "version": "0.40",
     "date": "2026-12-24",
     "title": "Say how many reps you got, from the bar",

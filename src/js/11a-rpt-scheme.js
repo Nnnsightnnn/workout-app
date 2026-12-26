@@ -204,31 +204,29 @@ function rptProgressionSuggestion(ex, block, ei) {
   return { newTopWeight: lastW + bump, lastTopWeight: lastW, lastTopReps: lastR };
 }
 
-// Injects the rpt progression chip above the set list. Apply sets
+// Injects the rpt progression line above the set list. Apply sets
 // only the top-set weight — the back-off suggestions cascade from
-// it on the re-render. Skips when the user already logged set 0
-// at or above the suggestion (they're ahead of us).
+// it on the re-render. The offer ends once the top set is logged or
+// skipped (Apply used to stay, and rewrote the logged weight), or its
+// reps are set below the range.
 function injectRptHint(wrap, ex, block, ei) {
   const sug = rptProgressionSuggestion(ex, block, ei);
   if (!sug) return;
   const set0Key = inputKey(block.id, ei, 0, "w");
   const set0Cur = Number(getInput(set0Key, sug.lastTopWeight));
-  if (set0Cur > sug.lastTopWeight) return;
+  const st = getInput(inputKey(block.id, ei, 0, "status"), null);
+  const scheme = rptEffectiveScheme(block, ex, ei);
+  const set0Reps = Number(getInput(inputKey(block.id, ei, 0, "r"), scheme.topRepsMax));
+  const open = set0Cur <= sug.lastTopWeight && set0Reps >= scheme.topRepsMin
+    && st !== "done" && st !== "skipped";
 
-  const chip = document.createElement("div");
-  chip.className = "lp-hint-chip rpt-hint-chip";
-  chip.innerHTML =
-    '<span class="lp-hint-icon">&uarr;</span>' +
-    '<span class="lp-hint-text"><span class="lp-hint-label">Top set hit ' + sug.lastTopReps + '</span>' +
-    ' <strong>' + sug.newTopWeight + ' ' + state.unit + '</strong></span>' +
-    '<button class="lp-hint-apply" type="button">Apply</button>';
-  chip.querySelector(".lp-hint-apply").addEventListener("click", (e) => {
-    e.stopPropagation();
+  const chip = buildProgressionLine(sug.lastTopReps + " reps last time", sug.newTopWeight, open, () => {
     saveInput(set0Key, sug.newTopWeight);
     if (navigator.vibrate) navigator.vibrate(10);
     if (typeof showToast === "function") showToast("Top set bumped to " + sug.newTopWeight + " " + state.unit);
     if (typeof renderWorkoutScreen === "function") renderWorkoutScreen();
   });
+  chip.classList.add("rpt-hint-chip");
   wrap.insertBefore(chip, wrap.firstChild);
 }
 

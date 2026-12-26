@@ -439,11 +439,21 @@ test.describe("personas", () => {
     const line = lift.locator(".lp-hint-chip");
     await expect(line).toBeVisible();
     await expect(line).toContainText("140 lb");
+    await expect(line).toContainText("last time");
+    // The rows keep their place when the offer goes, on Apply and on the log
+    // after it (F87): they used to jump up 49px, putting set 2 under a thumb
+    // still on set 1.
+    const target0 = page.locator(".paper-chapters-view .paper-exercise").filter({ has: page.locator(".lp-hint-chip") }).first();
+    const firstRowOffset = () => target0.evaluate(el =>
+      Math.round(el.querySelector(".paper-set-row").getBoundingClientRect().top - el.getBoundingClientRect().top));
+    const offset = await firstRowOffset();
     await line.locator(".lp-hint-apply").tap();
     await expect(activeRow.locator(".paper-set-weight")).toHaveText("140 lb");
-    await expect(line).toHaveCount(0);
+    await expect(line).toBeHidden();
+    expect(await firstRowOffset(), "set 1's place after Apply").toBe(offset);
 
     await logAndSettle();
+    expect(await firstRowOffset(), "set 1's place after logging it").toBe(offset);
     await bar.locator(".paper-action-exit").tap();
     await page.locator("#exitWorkoutConfirm").tap();
     await page.waitForFunction(() => !getDraft());
