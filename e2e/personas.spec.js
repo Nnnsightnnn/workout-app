@@ -253,6 +253,49 @@ test.describe("personas", () => {
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
+  // Regression (2026-12-27, F84): the plan ("4 × 6 · 2-0-1-0") sat beside the
+  // lift's name and was printed through it on every working lift, in both
+  // views, and the tempo was a bare code. Reads where the letters fall, not
+  // the layout boxes: a hand font's line box is far taller than its letters.
+  test("working lifts: the plan never runs into the name or the icons, and the tempo is in words", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = await P.instrument(page);
+    await P.seedUser(page, { name: "Tempo", templateId: "upperlower4" });
+    await P.startToday(page);
+    const read = (exSel, cls) => page.evaluate(([exSel, cls]) => {
+      const letters = el => {
+        const r = document.createRange(); r.selectNodeContents(el);
+        const h = parseFloat(getComputedStyle(el).fontSize) * 0.4;
+        return [...r.getClientRects()].map(q => { const m = (q.top + q.bottom) / 2; return { l: q.left, r: q.right, t: m - h, b: m + h }; });
+      };
+      return [...document.querySelectorAll(exSel)].map(e => {
+        const name = e.querySelector(`.${cls}-name`), plan = e.querySelector(`.${cls}-target`);
+        const icon = e.querySelector(".paper-ex-edit").getBoundingClientRect();
+        const a = letters(name), b = letters(plan), pencil = icon.left + 12; // the glyph sits inside a 52px touch area
+        return { name: name.textContent, plan: plan.textContent.trim(), tempo: (e.querySelector(".paper-ex-tempo") || {}).textContent || null,
+          crosses: a.some(x => b.some(y => x.l < y.r - 1 && y.l < x.r - 1 && x.t < y.b && y.t < x.b)),
+          underIcon: [...a, ...b].some(x => x.r > pencil + 1) };
+      });
+    }, [exSel, cls]);
+    const check = (lifts, where) => {
+      expect(lifts.length, `${where}: lifts drawn`).toBeGreaterThan(0);
+      expect(lifts.filter(l => l.crosses).map(l => l.name), `${where}: plan printed through the name`).toEqual([]);
+      expect(lifts.filter(l => l.underIcon).map(l => l.name), `${where}: name or plan under the pencil`).toEqual([]);
+      expect(lifts.filter(l => /\d-\d-[\dX]-\d|X-0-X/.test(l.plan)).map(l => l.plan), `${where}: a bare tempo code`).toEqual([]);
+    };
+    const list = await read(".paper-chapters-view .paper-exercise", "paper-ex");
+    check(list, "list");
+    expect(list.filter(l => /^(lower|every rep)/.test(l.tempo || "")).length, "list: lifts that say their tempo").toBeGreaterThan(0);
+    // Every block in focus view.
+    const blocks = await page.evaluate(() => getCurrentDay().blocks.map((b, i) => i).filter(i => calcBlockProgress(getCurrentDay().blocks[i]).total > 0));
+    for (const bi of blocks) {
+      await page.evaluate(i => { state.workoutView = "focus"; state.focusBlockIdx = i; state.focusExIdx = 0; renderWorkoutScreen(); }, bi);
+      await expect(page.locator(".paper-focus-view .paper-focus-exercise").first()).toBeVisible();
+      check(await read(".paper-focus-view .paper-focus-exercise", "paper-focus-ex"), `focus, block ${bi}`);
+    }
+    expect(errors, "page errors / console.error").toEqual([]);
+  });
+
   // Regression (2026-11-17): with a block done in focus view, the bar kept a
   // live weight stepper and Swap aimed at that block's first set, already
   // logged. A "+" meant for the next lift rewrote it (walked: Back Squat

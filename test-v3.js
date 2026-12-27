@@ -629,6 +629,50 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     assert(/\d/.test(lbl.reps), "focus bar shows the reps, got " + JSON.stringify(lbl.reps));
   });
 
+  // ---- The plan sits under the lift's name, with the tempo in words ----
+  // Until 2026-12-27 the spec read "4 × 6 · 2-0-1-0" beside the name and ran
+  // through it, no reader could say what the numbers were, and a side plank
+  // hold carried one too (F84).
+  t("a lift's tempo reads as what to do, in list and focus view, and the stored plan keeps its numbers", () => {
+    const words = (tempo, extra) => w.paperTempoWords(Object.assign({ tempo }, extra));
+    eq(words("2-0-1-0"), "lower 2 s, lift 1 s", "phases of 0 s are left out");
+    eq(words("4-1-1-0"), "lower 4 s, pause 1 s, lift 1 s", "a pause is said");
+    eq(words("3-0-2-1"), "lower 3 s, lift 2 s, hold 1 s at the top", "a hold at the top is said");
+    eq(words("X-0-X-0"), "every rep fast", "speed work");
+    eq(words("20X0"), "lower 2 s, lift fast", "the compact form a lifter may type");
+    eq(words("slow down"), "tempo slow down", "anything else shows as typed");
+    eq(words(""), "", "no tempo, no words");
+    eq(words("2-0-1-0", { isTime: true }), "", "a timed hold has no rep speed");
+    eq(words("2-0-1-0", { isDistance: true }), "", "nor has a carry");
+
+    const { day, open } = _focusFixture("TempoWords");
+    w.mutateDay(d => {
+      const b = d.blocks[open[0]];
+      b.exercises = [w.mkSets(w.LIB_BY_ID.backsquat, { sets: 4, reps: 6, rest: 90, tempo: "2-0-1-0" }),
+        w.mkSets(w.LIB_BY_ID.sideplank, { sets: 3, reps: 30, rest: 60, tempo: "2-0-1-0" })];
+    });
+    const stored = JSON.stringify(w.activeProgram().program || w.userData().program);
+    const check = (root, cls) => {
+      const exs = [...w.document.querySelectorAll(root)];
+      const read = (el, sel) => ((el.querySelector(sel) || {}).textContent || "").replace(/\s+/g, " ").trim();
+      const squat = exs.find(e => read(e, `.${cls}-name`) === w.LIB_BY_ID.backsquat.name);
+      const plank = exs.find(e => read(e, `.${cls}-name`) === w.LIB_BY_ID.sideplank.name);
+      assert(squat && plank, "both lifts drawn in " + root);
+      eq(read(squat, ".paper-ex-amount"), "4 × 6", "the plan");
+      eq(read(squat, ".paper-ex-tempo"), "lower 2 s, lift 1 s", "the tempo in words");
+      assert(squat.querySelector(`.${cls}-name`).parentNode.contains(squat.querySelector(`.${cls}-target`)), "the plan sits in the name's column");
+      assert(!plank.querySelector(".paper-ex-tempo"), "no tempo on a hold");
+      assert(!exs.some(e => /\d-\d-[\dx]-\d/i.test(read(e, `.${cls}-target`))), "no four-number code left");
+    };
+    w.state.focusBlockIdx = open[0];
+    w.renderWorkoutScreen();
+    check(".paper-focus-view .paper-focus-exercise", "paper-focus-ex");
+    w.state.workoutView = "chapters";
+    w.renderWorkoutScreen();
+    check(".paper-chapters-view .paper-exercise", "paper-ex");
+    eq(JSON.stringify(w.activeProgram().program || w.userData().program), stored, "drawing it changed nothing stored");
+  });
+
   t("one-off workout: the bar names the lift and the reps it logs", () => {
     const prev = w.state.adhocInputs;
     try {

@@ -7776,6 +7776,42 @@ body[data-skin="paper"] .paper-ex-target {
   color: var(--paper-ink-soft);
   white-space: nowrap;
 }
+/* The plan sits under the name (F84), in the column the icons leave. The
+   tempo wraps as one piece, so a long one goes to its own line whole. Its
+   dot hangs in the space before it, so at the start of a line it falls
+   outside the column and is clipped. */
+body[data-skin="paper"] .paper-ex-title {
+  min-width: 0;
+  /* Only a single word wider than the column breaks ("Concentration" in the
+     widest handwriting), so a name never runs under the pencil. */
+  overflow-wrap: break-word;
+}
+body[data-skin="paper"] .paper-ex-title .paper-ex-target,
+body[data-skin="paper"] .paper-ex-title .paper-focus-ex-target {
+  white-space: normal;
+  line-height: 1.25;
+  overflow-x: clip;
+}
+body[data-skin="paper"] .paper-ex-amount {
+  white-space: nowrap;
+  margin-right: 13px;
+}
+body[data-skin="paper"] .paper-ex-tempo {
+  display: inline-block;
+}
+body[data-skin="paper"] .paper-ex-tempo::before {
+  content: "\00b7";
+  display: inline-block;
+  width: 9px;
+  margin-left: -9px;
+}
+/* The icons' own 52px touch areas space them; the row's gap between them
+   only took width from the name. */
+body[data-skin="paper"] .paper-ex-edit,
+body[data-skin="paper"] .paper-ex-edit + .paper-ex-swap,
+body[data-skin="paper"] .paper-ex-swap + .paper-ex-menu {
+  margin-left: -10px;
+}
 body[data-skin="paper"] .paper-ex-edit,
 body[data-skin="paper"] .paper-ex-swap,
 body[data-skin="paper"] .paper-ex-menu {
@@ -9912,7 +9948,7 @@ body[data-skin="paper"] .paper-focus-ex-name {
   line-height: 1.02;
   letter-spacing: -0.02em;
   color: var(--paper-ink);
-  font-size: 36px;
+  font-size: 32px; /* the longest word in the library fits beside the icons */
 }
 body[data-skin="paper"] .paper-focus-ex-target {
   font-family: var(--paper-hand);

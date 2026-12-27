@@ -111,6 +111,41 @@ function paperHowToLine(ex) {
   return line;
 }
 
+// ============================================================
+// THE PLAN UNDER THE NAME (director F84, 2026-12-27)
+// ------------------------------------------------------------
+// "4 × 6 · 2-0-1-0" sat beside the lift's name in the width three icons
+// left over, so on a phone it ran through the name of every working lift,
+// and nothing said what the four numbers were. The plan now sits under
+// the name, and the tempo reads as what to do. "Lower" and "lift" are
+// about the weight, so they hold for a pulldown as well as a squat. A
+// tempo is a rep's speed: a timed hold or a carry has none, whatever the
+// engine wrote. A tempo the lifter typed in another form shows as typed.
+// Stored programs and the shared-workout text keep the four numbers.
+function paperTempoWords(ex) {
+  const raw = String((ex && ex.tempo) || "").trim();
+  if (!raw || ex.isTime || ex.isDistance) return "";
+  const parts = raw.includes("-") ? raw.split("-") : (raw.length === 4 ? raw.split("") : []);
+  const m = parts.length === 4 && parts.join("-").match(/^(\d+|x)-(\d+)-(\d+|x)-(\d+)$/i);
+  if (!m) return "tempo " + raw;
+  const [lower, pause, lift, top] = m.slice(1).map(p => /x/i.test(p) ? "fast" : Number(p));
+  if (lower === "fast" && lift === "fast" && !pause && !top) return "every rep fast";
+  const say = (verb, v, after) => v ? [`${verb} ${v === "fast" ? "fast" : v + " s"}${after || ""}`] : [];
+  return [...say("lower", lower), ...say("pause", pause), ...say("lift", lift), ...say("hold", top, " at the top")].join(", ");
+}
+// Heading text shared by the list (paper-ex-*) and focus (paper-focus-ex-*)
+// views. `spec` is ready HTML; `tempo` is plain words from paperTempoWords.
+function paperExTitleHtml(cls, no, name, spec, tempo) {
+  return `
+    <div class="${cls}-left">
+      <span class="${cls}-no">${no}</span>
+      <div class="paper-ex-title">
+        <span class="${cls}-name">${escapeHtml(name || "")}</span>
+        <div class="${cls}-target"><span class="paper-ex-amount">${spec}</span>${tempo ? `<wbr><span class="paper-ex-tempo">${escapeHtml(tempo)}</span>` : ""}</div>
+      </div>
+    </div>`;
+}
+
 function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
   const wrap = document.createElement("div");
   wrap.className = "paper-exercise";
@@ -128,7 +163,7 @@ function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
     wrap.classList.add("swap-target");
   }
 
-  // Heading row: "A1) Back Squat" left, target spec right
+  // Heading row: "A1) Back Squat" with its plan under it, icons right
   const head = document.createElement("div");
   head.className = "paper-exercise-head";
   const numLabel = `${block.letter}${isSuperset ? (ei + 1) : ""})`;
@@ -138,15 +173,9 @@ function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
   const rptSpec = (typeof rptSpecText === "function") ? rptSpecText(ex, block, ei) : null;
   const specAmount = (ex.reps && (ex.isTime || ex.isDistance))
     ? escapeHtml(paperAmountText(ex, ex.reps)) : (ex.reps || "?");
-  let targetSpec = rptSpec || `${numSets} &times; ${specAmount}`;
-  if (ex.tempo && !rptSpec) targetSpec += ` &middot; ${ex.tempo}`;
+  const targetSpec = rptSpec || `${numSets} &times; ${specAmount}`;
 
-  head.innerHTML = `
-    <div class="paper-ex-left">
-      <span class="paper-ex-no">${numLabel}</span>
-      <span class="paper-ex-name">${escapeHtml(ex.name || "")}</span>
-    </div>
-    <div class="paper-ex-target">${targetSpec}</div>
+  head.innerHTML = `${paperExTitleHtml("paper-ex", numLabel, ex.name, targetSpec, rptSpec ? "" : paperTempoWords(ex))}
     <button class="paper-ex-edit" aria-label="Edit sets" title="Edit sets">&#9998;</button>
     <button class="paper-ex-swap" aria-label="Swap exercise">&hArr;</button>
     <button class="paper-ex-menu" aria-label="Exercise menu">&middot;&middot;&middot;</button>
@@ -1701,14 +1730,8 @@ function paperRenderFocusView(container, day) {
     const numLabel = `${block.letter}${isSuperset ? (ei + 1) : ""}`;
     const nSets = ex.sets || 3;
     const rptSpec = (typeof rptSpecText === "function") ? rptSpecText(ex, block, ei) : null;
-    let targetSpec = rptSpec || `${nSets} &times; ${ex.reps || "?"}`;
-    if (ex.tempo && !rptSpec) targetSpec += ` &middot; ${ex.tempo}`;
-    head.innerHTML = `
-      <div class="paper-focus-ex-left">
-        <span class="paper-focus-ex-no">${numLabel}</span>
-        <span class="paper-focus-ex-name">${escapeHtml(ex.name || "")}</span>
-      </div>
-      <span class="paper-focus-ex-target">${targetSpec}</span>
+    const targetSpec = rptSpec || `${nSets} &times; ${ex.reps || "?"}`;
+    head.innerHTML = `${paperExTitleHtml("paper-focus-ex", numLabel, ex.name, targetSpec, rptSpec ? "" : paperTempoWords(ex))}
       <button class="paper-ex-edit" aria-label="Edit sets" title="Edit sets">&#9998;</button>
       <button class="paper-ex-swap" aria-label="Swap exercise">&hArr;</button>
       <button class="paper-ex-menu" aria-label="Exercise menu">&middot;&middot;&middot;</button>

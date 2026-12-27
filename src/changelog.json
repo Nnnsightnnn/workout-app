@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.42",
+    "date": "2026-12-27",
+    "title": "Each lift's plan in plain words",
+    "items": [
+      "Sets and reps used to sit beside a lift's name and print through it, with a code after them, like \"2-0-1-0\". They now sit under the name, and the code is written out: \"lower 2 s, lift 1 s\". Same plan, same numbers. Timed holds no longer show one, because it never meant anything there."
+    ]
+  },
+  {
     "version": "0.41",
     "date": "2026-12-26",
     "title": "Your sets stay put when you log one",
