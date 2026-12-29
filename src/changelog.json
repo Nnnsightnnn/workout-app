@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.43",
+    "date": "2026-12-29",
+    "title": "A lift you haven't done says what it is",
+    "items": [
+      "Programs bring in new lifts from week to week, and a name like \"Nordic Curl\" or \"Zercher Carry\" said nothing about what to do. The first time a lift comes up, a line under its name now says what it is and what you need for it. Once you've logged it, the line is gone.",
+      "The starting weight on a new lift now says how to hold it when it's one dumbbell: a goblet squat used to say 50 lb in each hand. If you held two, your log shows half of what you lifted. New carries say their starting weight is a guess too."
+    ]
+  },
+  {
     "version": "0.42",
     "date": "2026-12-27",
     "title": "Each lift's plan in plain words",

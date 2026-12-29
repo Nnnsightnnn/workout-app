@@ -953,17 +953,33 @@ test.describe("personas", () => {
         const ex = day.blocks[+el.dataset.bi].exercises[+el.dataset.ei];
         const lib = LIB_BY_ID[ex.exId] || {};
         const l = el.querySelector(".paper-first-weight");
-        return { name: ex.name, eq: lib.equipment || [], loaded: !lib.bodyweight && !ex.isTime && !ex.isDistance && (ex.defaultWeight || 0) > 0,
+        return { name: ex.name, eq: lib.equipment || [], load: lib.load || "", loaded: !lib.bodyweight && !ex.isTime && (ex.defaultWeight || 0) > 0,
                  line: l ? l.textContent.replace(/\s+/g, " ").trim() : "" };
       }).filter(m => m.loaded);
     });
     expect(loaded.some(m => m.eq.includes("barbell")), "the first workout has a barbell lift").toBe(true);
     for (const m of loaded) {
       expect(m.line, `${m.name}: a starting guess`).toMatch(/^first time The app's starting guess is \d+ lb/);
-      if (m.eq.includes("barbell")) expect(m.line, `${m.name}: onto the bar`).toMatch(/the 45 lb bar and [\d.]+ on each side|just the empty bar/);
+      if (m.load === "one") expect(m.line, `${m.name}: one dumbbell`).toMatch(/, one dumbbell\.$/);
+      else if (m.load === "total") expect(m.line, `${m.name}: just the number`).toMatch(/ lb\.$/);
+      else if (m.eq.includes("barbell")) expect(m.line, `${m.name}: onto the bar`).toMatch(/the 45 lb bar and [\d.]+ on each side|just the empty bar/);
       else if (m.eq.includes("dumbbell")) expect(m.line, `${m.name}: each hand`).toMatch(/in each hand/);
     }
     expect(await unreadableIn(page, ".paper-chapters-view .paper-first-weight"), "the first-time line reads").toEqual([]);
+    // Regression (2026-12-29, director F80): only warm-up moves said how. The
+    // first working lift ("how do you hold the bar for a front squat?") and
+    // every later one is new to this lifter, so each says what it is unless
+    // the library leaves it out because the name already does.
+    const silent = await page.evaluate(() => {
+      const day = getCurrentDay();
+      return [...document.querySelectorAll('.paper-chapters-view .paper-exercise')].filter(el => +el.dataset.bi > 0)
+        .map(el => ({ ex: day.blocks[+el.dataset.bi].exercises[+el.dataset.ei], line: el.querySelector(".paper-ex-howto") }))
+        .map(m => ({ name: m.ex.name, how: !!m.line }));
+    });
+    expect(silent.length, "the first workout has working lifts").toBeGreaterThan(0);
+    expect(silent.filter(m => m.how).length, "working lifts say what they are").toBeGreaterThan(0);
+    expect(silent.filter(m => !m.how).map(m => m.name).filter(n => !/^(Bench Press|Push-Up|Pull-Up|Barbell Curl|DB Curl|Plank|Box Jump|Burpee|Leg Press|Jump Squat|Bodyweight Squat|Rope Climb)$/.test(n)),
+      "a lift whose name doesn't say it").toEqual([]);
     expect(errors, "page errors / console.error").toEqual([]);
   });
 
