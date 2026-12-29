@@ -829,6 +829,49 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     assert(/circles/.test(howto(exEl(".paper-chapters-view", 1))), "a move still never logged keeps its line");
   });
 
+  // ---- A working lift the lifter has never logged says what it is ----
+  // Until 2026-12-29 only warm-up moves did. Programs rotate lifts, so a
+  // third-week lifter met "Nordic Curl" and "Sissy Squat" cold, and three
+  // reads stopped there (F80). The same reads would load two dumbbells for a
+  // goblet squat, because the first-time line said "50 lb in each hand".
+  t("a working lift never logged says what it is, and the first-time line loads it the same way", () => {
+    // Names that already say what to do. A new lift goes in here or gets a cue.
+    const saysItself = ["bench", "pushup", "pullup", "bbcurl", "dbcurl", "plank", "boxjump", "burpee", "legpress", "jumpsquat", "bwsquat", "ropeclimb"];
+    const lifts = w.LIBRARY.filter(e => e.cat !== "Warmup" && e.cat !== "Cooldown");
+    eq(lifts.filter(e => !e.cue).map(e => e.id).sort().join(","), saysItself.slice().sort().join(","),
+      "every other working lift has a written line");
+    eq(lifts.filter(e => e.cue && e.cue.length > 120).map(e => e.id).join(","), "", "three lines on a phone at most");
+
+    // The line and the starting guess sit one above the other: they can't
+    // disagree on how many dumbbells, or on a bar that loads at one end.
+    const guess = (id) => {
+      const lib = w.LIB_BY_ID[id], ex = w.mkSets(lib);
+      return w.paperFirstWeightText({ id: "x", exercises: [ex] }, ex, 0, lib, false) || "";
+    };
+    const wrong = lifts.filter(e => (/one dumbbell|dumbbell in one hand/.test(e.cue || "") && /each hand/.test(guess(e.id)))
+      || (/one end|the frame|machine's/i.test(e.cue || "") && e.id !== "trapbar" && /on each side|empty bar/.test(guess(e.id)))).map(e => e.id);
+    eq(wrong.join(","), "", "lifts whose two lines disagree");
+    eq(guess("goblet"), "The app's starting guess is 50 lb, one dumbbell.", "goblet squat");
+    eq(guess("tbarrow"), "The app's starting guess is 90 lb.", "a bar loaded at one end");
+    eq(guess("zerchercarry"), "The app's starting guess is 95 lb: the 45 lb bar and 25 on each side.", "a loaded carry says its weight is a guess too");
+    eq(guess("bench"), "The app's starting guess is 135 lb: the 45 lb bar and 45 on each side.", "a barbell lift is unchanged");
+
+    _focusFixture("LiftHow");
+    w.state.workoutView = "chapters";
+    w.mutateDay(d => {
+      d.blocks[0].exercises = [w.mkSets(w.LIB_BY_ID.nordiccurl), w.mkSets(w.LIB_BY_ID.sideplank), w.mkSets(w.LIB_BY_ID.bench)];
+    });
+    const how = (ei) => ((w.document.querySelector(`.paper-chapters-view .paper-block[data-bi="0"] .paper-exercise[data-ei="${ei}"] .paper-ex-howto`) || {}).textContent || "").replace(/\s+/g, " ").trim();
+    w.renderWorkoutScreen();
+    assert(/ankles held down/.test(how(0)) && /No added weight\.$/.test(how(0)), "Nordic Curl says what it is and that it takes no weight, got: " + how(0));
+    assert(/each side\.$/.test(how(1)), "a per-side hold says each side, got: " + how(1));
+    eq(how(2), "", "Bench Press says nothing: its name does");
+    w.userData().sessions.push({ id: "s-nc", dayId: 1, date: new Date(Date.now() - 86400000).toISOString(),
+      sets: [{ exId: "nordiccurl", name: "Nordic Curl", weight: 0, reps: 5, bodyweight: true, status: "done" }] });
+    w.renderWorkoutScreen();
+    eq(how(0), "", "gone once the lift is in the log");
+  });
+
   // ---- A lift the lifter has never logged says its weight is a guess, and how it loads ----
   // Until 2026-12-15 a newcomer's first working set read "115 lb × 10" (the
   // library's defaultWeight) with nothing saying where 115 came from. The cold

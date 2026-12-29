@@ -95,6 +95,10 @@ function paperRenderBlock(day, block, bi) {
 // under its name until the lifter has a logged set of it, read from
 // their own history; after that the line is gone for good. "each side"
 // comes from the library's perSide flag, so "5 reps" reads per side.
+// Working lifts since 2026-12-29 (F80): programs rotate lifts, so a regular
+// meets a name like "Nordic Curl" or "Zercher Carry" mid-session too. A lift's
+// line says what it is and what it needs, not how to do it well. A lift with
+// no cue has a name that says it already (Bench Press, Push-Up).
 function paperHowToCue(ex) {
   if (!ex || !ex.exId || typeof LIB_BY_ID === "undefined") return null;
   const lib = LIB_BY_ID[ex.exId];
@@ -278,7 +282,7 @@ function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
 // caught a first version that did). It reads the library only; nothing
 // logged or stored changes.
 function paperFirstWeightText(block, ex, ei, lib, hasRpt) {
-  if (!ex || ex.isWarmup || ex.isTime || ex.isDistance) return null;
+  if (!ex || ex.isWarmup || ex.isTime) return null;
   if (!lib || lib.bodyweight) return null;
   const rptDef = hasRpt && typeof rptPlannedSet === "function" ? rptPlannedSet(block, ex, ei, 0) : null;
   const guess = Number(rptDef ? (rptDef.weight ?? 0) : (ex.defaultWeight ?? 0));
@@ -289,6 +293,10 @@ function paperFirstWeightText(block, ex, ei, lib, hasRpt) {
   if (typeof state !== "undefined" && state.unit === "kg") return null;
   const lead = `The app's starting guess is ${guess} lb`;
   const eq = lib.equipment || [];
+  // The equipment tag can't tell one dumbbell from two, or a bar loaded at
+  // one end from a bar loaded at both; the library's `load` says so (F80).
+  if (lib.load === "one") return `${lead}, one dumbbell.`;
+  if (lib.load === "total") return `${lead}.`;
   if (eq.includes("barbell")) {
     if (guess === 45) return `${lead}, just the empty bar.`;
     if (guess > 45) return `${lead}: the 45 lb bar and ${Number(((guess - 45) / 2).toFixed(2))} on each side.`;

@@ -74,7 +74,8 @@ The v21 migration replaced the single-active-slot per-user with `u.programs[]` +
 
 ## Noticed 12/13 — open
 
-- **Only warm-ups say how.** Since 12/13 a warm-up move the lifter has never logged shows a written cue under its name (director F77, `cue` in `01-exercise-library.js`, `paperHowToLine` in `24-paper-render.js`). The 29 cooldown moves and every working lift still have only the video, two taps deep in the ⋯ menu. Form cues for loaded lifts carry more risk than a warm-up line; write them with care if they're added.
+- **Cooldown moves don't say how.** A warm-up move (director F77, 12/13) or a working lift (F80, 12/29) the lifter has never logged shows a written line under its name (`cue` in `01-exercise-library.js`, `paperHowToLine` in `24-paper-render.js`). The 29 cooldown moves still have only the video, two taps deep in the ⋯ menu; no program puts one in a day, so a lifter meets them only by adding one. Twelve lifts whose names say it already (Bench Press, Push-Up) have no line on purpose; the unit test lists them.
+- **Meadows Row is tagged as a dumbbell lift.** It is done with one end of a barbell, and its written line says so (12/29), but `equipment` still says dumbbell, so the swap filter offers it to someone with only dumbbells.
 - **The ⋯ menu on a warm-up move is a full editor.** It offers "Convert to reverse pyramid", sets, reps, rest and tempo steppers, rename, move and remove for an ankle mobility drill; a cold read looking for how to do the move found the video at the top and everything else as things it could change by accident.
 
 ## Noticed 12/10 — open
