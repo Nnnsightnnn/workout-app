@@ -1475,6 +1475,61 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     assert(!_liftEl(f3.ex).querySelector(".lp-hint-chip"), "no line after a session with missed reps");
   });
 
+  // F90: "Heavier. Fewer reps." stood over set 2 after set 1 got 4 of 6.
+  t("plan note: go-heavier words leave once a logged set falls short, and nothing else does", () => {
+    const withNote = (name, note) => {
+      const f = _planFixture(name, 2, (day, blk) => { blk.exercises[0].notes = note; return null; });
+      w.openWorkout();
+      const shown = () => {
+        const el = _liftEl(f.ex).querySelector(".paper-ex-note-wrap").cloneNode(true);
+        if (el.classList.contains("is-spent")) return "";
+        el.querySelectorAll(".is-spent").forEach(x => x.remove());
+        return el.textContent.replace(/\s+/g, " ").trim();
+      };
+      const log = (s, reps, status) => {
+        w.saveInput(w.inputKey(f.blk.id, 0, s, "r"), reps);
+        w.saveInput(w.inputKey(f.blk.id, 0, s, "status"), status);
+        w.renderWorkoutScreen();
+      };
+      return Object.assign(f, { shown, log });
+    };
+    const a = withNote("NoteShort", "Heavier. Fewer reps. Focus on form.");
+    eq(a.shown(), "Heavier. Fewer reps. Focus on form.", "before set 1");
+    a.log(0, a.plan - 2, null);
+    eq(a.shown(), "Heavier. Fewer reps. Focus on form.", "reps put below the plan, set not logged");
+    a.log(0, a.plan, "done");
+    eq(a.shown(), "Heavier. Fewer reps. Focus on form.", "set 1 made the plan");
+    a.log(1, a.plan - 1, "done");
+    eq(a.shown(), "Focus on form.", "set 2 fell short: the cue stays, the push goes");
+    a.log(1, a.plan - 1, null);
+    eq(a.shown(), "Heavier. Fewer reps. Focus on form.", "unticked, the note is back");
+    eq(w.activeProgram().program.flatMap(d => d.blocks).find(b => b.id === a.blk.id).exercises[0].notes,
+      "Heavier. Fewer reps. Focus on form.", "the stored plan keeps its note");
+
+    const b = withNote("NoteAllGone", "Heavier.");
+    b.log(0, b.plan - 2, "done");
+    eq(b.shown(), "", "a note that only says heavier goes whole");
+    const c = withNote("NoteOwn", "Go heavier on the way down, elbows in");
+    c.log(0, c.plan - 2, "done");
+    eq(c.shown(), "Go heavier on the way down, elbows in", "a lifter's own words stay");
+  });
+
+  // The list of go-heavier sentences is separate from the engine's table, so
+  // a new one added there has to be added here or named as left alone.
+  t("plan note: every go-heavier note the programs write is on the list", () => {
+    const leftAlone = ["rpt3", "mn1h3", "jacklete4"]; // see GO_HEAVIER_NOTES, 11-helpers.js
+    const list = w.eval("GO_HEAVIER_NOTES"), used = new Set(), missed = new Set();
+    Object.keys(w.PROGRAM_CONFIGS).filter(id => !leftAlone.includes(id)).forEach(id => {
+      for (let wk = 1; wk <= 12; wk++) (w.generateWeek(id, wk, 12) || []).forEach(d => d.blocks.forEach(b => b.exercises.forEach(e => {
+        const hit = list.find(n => (e.notes || "").includes(n));
+        if (hit) used.add(hit);
+        if (/heavier|increase/i.test((e.notes || "").replace(hit || "", ""))) missed.add(`${id}: ${e.notes}`);
+      })));
+    });
+    eq([...missed].join(" | "), "", "notes that say heavier and aren't on the list");
+    eq(list.filter(n => !used.has(n)).join(" | "), "", "listed sentences no program writes");
+  });
+
   // F89: Apply stayed on offer after the top set was logged and rewrote it.
   t("progression line, reverse pyramid: says last time, and never rewrites a logged top set", () => {
     const { ex, blk, plan } = _planFixture("RptHint", 0);

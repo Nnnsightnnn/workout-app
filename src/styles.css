@@ -7838,6 +7838,11 @@ body[data-skin="paper"] .paper-ex-note-wrap {
   padding-left: 22px;
   margin: 2px 0 4px;
 }
+/* A note's go-heavier words once a set fell short (F90): hidden, never
+   display:none, so the rows below hold still. */
+body[data-skin="paper"] .paper-ex-note-wrap.is-spent,
+body[data-skin="paper"] .paper-focus-ex-note.is-spent,
+body[data-skin="paper"] .paper-margin-note .is-spent { visibility: hidden; }
 /* How-to line (F77): a move's written cue, shown until the lifter has
    logged it once. Content in the hand, a typewriter label, no box. */
 body[data-skin="paper"] .paper-ex-howto {

@@ -140,3 +140,55 @@ function buildProgressionLine(fact, newWeight, open, onApply) {
   });
   return chip;
 }
+
+// ============================================================
+// THE PLAN'S NOTE AFTER A SHORT SET (director F90, 2027-01-02)
+// ------------------------------------------------------------
+// A week's note can say to go up ("Heavier. Fewer reps."). That is advice
+// for picking the weight, and once a logged set has missed the plan's reps
+// it is wrong: it stood over set 2 telling a lifter who had just got 4 of 6
+// to add weight. From then on those words come off the page for that lift.
+// Kenny's memo of 2026-12-27, default A: the app suggests no lighter weight.
+//
+// Exact sentences from the LOADING table (04e), so a note a lifter wrote is
+// never cut. Longer ones first, since the first match is the one taken out.
+// Left alone on purpose: reverse pyramid notes (they describe the top set,
+// and the later sets follow what was lifted), and mn1h3 and jacklete4,
+// whose notes hold a rep range in words while `reps` holds one number, so a
+// set inside their plan would read as a miss.
+// ============================================================
+const GO_HEAVIER_NOTES = [
+  "T2: Same or slightly heavier.",
+  "Same tempo, slightly heavier.",
+  "T2: Heavier, fewer reps.",
+  "Heavier doubles. Grind.",
+  "Heavier, fewer reps.",
+  "Heavier. Fewer reps.",
+  "Heavier tempo.",
+  "Heavier power.",
+  "Slight increase.",
+  "Heavier."
+];
+
+// Has a logged set of this lift missed the plan's reps today?
+function liftFellShort(block, ex, ei) {
+  const plan = Number(ex && ex.reps);
+  if (!(plan > 0)) return false;
+  if (typeof rptEffectiveScheme === "function" && rptEffectiveScheme(block, ex, ei)) return false;
+  const last = getLastSetsFor(ex.exId || ex.name);
+  for (let s = 0; s < (ex.sets || 3); s++) {
+    if (getInput(inputKey(block.id, ei, s, "status"), null) !== "done") continue;
+    const def = setRepsDefault(ex, last[s] || last[last.length - 1]);
+    if (Number(getInput(inputKey(block.id, ei, s, "r"), def)) < plan) return true;
+  }
+  return false;
+}
+
+// The note as { kept, spent }: what still holds, and the words that no
+// longer do ("" when nothing is spent).
+function planNoteParts(block, ex, ei) {
+  const note = String(ex.notes || "");
+  const spent = GO_HEAVIER_NOTES.find(n => note.includes(n));
+  if (!spent || !liftFellShort(block, ex, ei)) return { kept: note, spent: "" };
+  return { kept: note.replace(spent, "").replace(/\s+/g, " ").trim(), spent };
+}
