@@ -559,11 +559,22 @@ test.describe("personas", () => {
   // Regression (2026-12-24, Director F51): the bar had no way to change reps.
   // Real touches: miss the plan by two, say so from the bar, log, and the set
   // is saved at the reps lifted. The picker opens clear of the bar, which
-  // names the set, and the control is big enough for a thumb.
+  // names the set, and the control is big enough for a thumb. Then (2027-01-02,
+  // F90) the plan's "Heavier. Fewer reps." is off the page, since the set just
+  // missed, and the rows haven't moved under the thumb.
   test("list view: a missed set's reps are changed from the bar in one pick", async ({ page }) => {
     test.setTimeout(60_000);
     const errors = await P.instrument(page);
     await P.seedUser(page, { name: "BarReps", templateId: "upperlower4" });
+    // The note a beginner's week 3 carries, on today's loaded lifts.
+    await page.evaluate(() => {
+      const id = getCurrentDay().id;
+      updateActiveProgram(p => p.program.find(d => d.id === id).blocks.forEach(b => {
+        if (b.type !== "warmup") b.exercises.forEach(ex => { ex.notes = "Heavier. Fewer reps. Focus on form."; });
+      }));
+    });
+    await page.reload();
+    await P.waitForBoot(page);
     await P.startToday(page);
     // Log set through the warm-up until a loaded lift done for reps is up.
     const active = () => page.evaluate(() => {
@@ -608,6 +619,16 @@ test.describe("personas", () => {
     const label = await page.locator(".paper-action-bar .pa-label-lift").boundingBox();
     expect(pop.y, "the picker is on screen").toBeGreaterThanOrEqual(0);
     expect(pop.y + pop.height, "and leaves the bar's lift, reps and set in view").toBeLessThan(label.y);
+    const lift = page.locator(".paper-chapters-view .paper-exercise").filter({ has: page.locator(".paper-focus-active-set") });
+    const look = () => lift.evaluate(el => {
+      const w = document.createTreeWalker(el.querySelector(".paper-ex-note-wrap"), NodeFilter.SHOW_TEXT);
+      let note = "";
+      while (w.nextNode()) if (getComputedStyle(w.currentNode.parentElement).visibility !== "hidden") note += w.currentNode.data;
+      return { note: note.replace(/\s+/g, " ").trim(),
+        row1: Math.round(el.querySelector(".paper-set-row").getBoundingClientRect().top - el.getBoundingClientRect().top) };
+    });
+    const before = await look();
+    expect(before.note, "the plan's note before the set").toBe("Heavier. Fewer reps. Focus on form.");
     const pick = a.plan - 2;
     await popover.locator(".inline-edit-pill", { hasText: new RegExp(`^${pick}$`) }).tap();
     await expect(popover, "one pick closes it").toHaveCount(0);
@@ -615,6 +636,8 @@ test.describe("personas", () => {
     await page.locator(".paper-action-log").tap();
     await expect.poll(async () => { const x = await active(); return x.up && x.key !== a.key; },
       { message: "the next set is up" }).toBe(true);
+    expect(await look(), "after a short set: the form cue only, and set 1 where it was")
+      .toEqual({ note: "Focus on form.", row1: before.row1 });
     await page.locator(".paper-action-exit").tap();
     await page.locator("#exitWorkoutConfirm").tap();
     await page.waitForFunction(() => !getDraft());

@@ -115,6 +115,19 @@ function paperHowToLine(ex) {
   return line;
 }
 
+// The plan's note for a lift, in both views. Words a short set has made
+// wrong (planNoteParts, F90) are hidden but keep their space, so the rows
+// below don't move under the thumb that just logged (F87). They go last, so
+// what still holds reads from the arrow with no gap.
+function paperPlanNote(block, ex, ei, className) {
+  const { kept, spent } = planNoteParts(block, ex, ei);
+  const el = document.createElement("div");
+  el.className = className + (spent && !kept ? " is-spent" : "");
+  const hidden = spent ? ` <span class="is-spent">${escapeHtml(spent)}</span>` : "";
+  el.innerHTML = paperMarginNote(escapeHtml(kept) + hidden, PAPER.inkRed);
+  return el;
+}
+
 // ============================================================
 // THE PLAN UNDER THE NAME (director F84, 2026-12-27)
 // ------------------------------------------------------------
@@ -242,12 +255,7 @@ function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
   }
 
   // Margin note for ex.notes — handwritten in red with scribbled arrow
-  if (ex.notes) {
-    const noteWrap = document.createElement("div");
-    noteWrap.className = "paper-ex-note-wrap";
-    noteWrap.innerHTML = paperMarginNote(escapeHtml(ex.notes), PAPER.inkRed);
-    wrap.appendChild(noteWrap);
-  }
+  if (ex.notes) wrap.appendChild(paperPlanNote(block, ex, ei, "paper-ex-note-wrap"));
 
   // Set list — flat indented rows. Skip for warmups (just a "mark done" line).
   if (!ex.isWarmup) {
@@ -1799,14 +1807,7 @@ function paperRenderFocusView(container, day) {
       exWrap.appendChild(badge);
     }
 
-    if (ex.notes) {
-      const noteWrap = document.createElement("div");
-      noteWrap.className = "paper-focus-ex-note";
-      noteWrap.innerHTML = (typeof paperMarginNote === "function")
-        ? paperMarginNote(escapeHtml(ex.notes), (typeof PAPER !== "undefined" ? PAPER.inkRed : "#a83a2a"))
-        : `<div class="paper-margin-note">${escapeHtml(ex.notes)}</div>`;
-      exWrap.appendChild(noteWrap);
-    }
+    if (ex.notes) exWrap.appendChild(paperPlanNote(block, ex, ei, "paper-focus-ex-note"));
 
     if (!ex.isWarmup) {
       const setsTable = paperRenderSetsTable(block, ex, bi, ei);

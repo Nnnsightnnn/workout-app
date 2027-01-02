@@ -8051,6 +8051,11 @@ body[data-skin="paper"] .paper-ex-note-wrap {
   padding-left: 22px;
   margin: 2px 0 4px;
 }
+/* A note's go-heavier words once a set fell short (F90): hidden, never
+   display:none, so the rows below hold still. */
+body[data-skin="paper"] .paper-ex-note-wrap.is-spent,
+body[data-skin="paper"] .paper-focus-ex-note.is-spent,
+body[data-skin="paper"] .paper-margin-note .is-spent { visibility: hidden; }
 /* How-to line (F77): a move's written cue, shown until the lifter has
    logged it once. Content in the hand, a typewriter label, no box. */
 body[data-skin="paper"] .paper-ex-howto {
@@ -12085,6 +12090,14 @@ body[data-skin="paper"] .sheet .paper-menu-sheet button.paper-menu-item:active {
 // === Inlined from src/changelog.json ===
 const CHANGELOG = [
   {
+    "version": "0.44",
+    "date": "2027-01-02",
+    "title": "No \"Heavier\" after a set that fell short",
+    "items": [
+      "Some weeks the plan's red note says \"Heavier. Fewer reps.\" If you then got 4 of 6, it still said so above your next set. Now it goes once a set you log falls short of the plan. Your weight isn't changed for you, and notes about form stay."
+    ]
+  },
+  {
     "version": "0.43",
     "date": "2026-12-29",
     "title": "A lift you haven't done says what it is",
@@ -15074,7 +15087,7 @@ function switchUser(id) {
 // VERSION
 // ============================================================
 const APP_VERSION = 23;
-const APP_BUILD = "eb04e211";
+const APP_BUILD = "de79b547";
 const APP_DISPLAY_VERSION = "0." + APP_VERSION;
 
 
@@ -20811,6 +20824,59 @@ function buildProgressionLine(fact, newWeight, open, onApply) {
   });
   return chip;
 }
+
+// ============================================================
+// THE PLAN'S NOTE AFTER A SHORT SET (director F90, 2027-01-02)
+// ------------------------------------------------------------
+// A week's note can say to go up ("Heavier. Fewer reps."). That is advice
+// for picking the weight, and once a logged set has missed the plan's reps
+// it is wrong: it stood over set 2 telling a lifter who had just got 4 of 6
+// to add weight. From then on those words come off the page for that lift.
+// Kenny's memo of 2026-12-27, default A: the app suggests no lighter weight.
+//
+// Exact sentences from the LOADING table (04e), so a note a lifter wrote is
+// never cut. Longer ones first, since the first match is the one taken out.
+// Left alone on purpose: reverse pyramid notes (they describe the top set,
+// and the later sets follow what was lifted), and mn1h3 and jacklete4,
+// whose notes hold a rep range in words while `reps` holds one number, so a
+// set inside their plan would read as a miss.
+// ============================================================
+const GO_HEAVIER_NOTES = [
+  "T2: Same or slightly heavier.",
+  "Same tempo, slightly heavier.",
+  "T2: Heavier, fewer reps.",
+  "Heavier doubles. Grind.",
+  "Heavier, fewer reps.",
+  "Heavier. Fewer reps.",
+  "Heavier tempo.",
+  "Heavier power.",
+  "Slight increase.",
+  "Heavier."
+];
+
+// Has a logged set of this lift missed the plan's reps today?
+function liftFellShort(block, ex, ei) {
+  const plan = Number(ex && ex.reps);
+  if (!(plan > 0)) return false;
+  if (typeof rptEffectiveScheme === "function" && rptEffectiveScheme(block, ex, ei)) return false;
+  const last = getLastSetsFor(ex.exId || ex.name);
+  for (let s = 0; s < (ex.sets || 3); s++) {
+    if (getInput(inputKey(block.id, ei, s, "status"), null) !== "done") continue;
+    const def = setRepsDefault(ex, last[s] || last[last.length - 1]);
+    if (Number(getInput(inputKey(block.id, ei, s, "r"), def)) < plan) return true;
+  }
+  return false;
+}
+
+// The note as { kept, spent }: what still holds, and the words that no
+// longer do ("" when nothing is spent).
+function planNoteParts(block, ex, ei) {
+  const note = String(ex.notes || "");
+  const spent = GO_HEAVIER_NOTES.find(n => note.includes(n));
+  if (!spent || !liftFellShort(block, ex, ei)) return { kept: note, spent: "" };
+  return { kept: note.replace(spent, "").replace(/\s+/g, " ").trim(), spent };
+}
+
 
 // ============================================================
 // RPT SCHEME — Reverse Pyramid Training as a first-class scheme
@@ -33196,6 +33262,19 @@ function paperHowToLine(ex) {
   return line;
 }
 
+// The plan's note for a lift, in both views. Words a short set has made
+// wrong (planNoteParts, F90) are hidden but keep their space, so the rows
+// below don't move under the thumb that just logged (F87). They go last, so
+// what still holds reads from the arrow with no gap.
+function paperPlanNote(block, ex, ei, className) {
+  const { kept, spent } = planNoteParts(block, ex, ei);
+  const el = document.createElement("div");
+  el.className = className + (spent && !kept ? " is-spent" : "");
+  const hidden = spent ? ` <span class="is-spent">${escapeHtml(spent)}</span>` : "";
+  el.innerHTML = paperMarginNote(escapeHtml(kept) + hidden, PAPER.inkRed);
+  return el;
+}
+
 // ============================================================
 // THE PLAN UNDER THE NAME (director F84, 2026-12-27)
 // ------------------------------------------------------------
@@ -33323,12 +33402,7 @@ function paperRenderExercise(day, block, ex, bi, ei, isSuperset) {
   }
 
   // Margin note for ex.notes — handwritten in red with scribbled arrow
-  if (ex.notes) {
-    const noteWrap = document.createElement("div");
-    noteWrap.className = "paper-ex-note-wrap";
-    noteWrap.innerHTML = paperMarginNote(escapeHtml(ex.notes), PAPER.inkRed);
-    wrap.appendChild(noteWrap);
-  }
+  if (ex.notes) wrap.appendChild(paperPlanNote(block, ex, ei, "paper-ex-note-wrap"));
 
   // Set list — flat indented rows. Skip for warmups (just a "mark done" line).
   if (!ex.isWarmup) {
@@ -34880,14 +34954,7 @@ function paperRenderFocusView(container, day) {
       exWrap.appendChild(badge);
     }
 
-    if (ex.notes) {
-      const noteWrap = document.createElement("div");
-      noteWrap.className = "paper-focus-ex-note";
-      noteWrap.innerHTML = (typeof paperMarginNote === "function")
-        ? paperMarginNote(escapeHtml(ex.notes), (typeof PAPER !== "undefined" ? PAPER.inkRed : "#a83a2a"))
-        : `<div class="paper-margin-note">${escapeHtml(ex.notes)}</div>`;
-      exWrap.appendChild(noteWrap);
-    }
+    if (ex.notes) exWrap.appendChild(paperPlanNote(block, ex, ei, "paper-focus-ex-note"));
 
     if (!ex.isWarmup) {
       const setsTable = paperRenderSetsTable(block, ex, bi, ei);
